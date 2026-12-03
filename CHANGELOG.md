@@ -4,6 +4,30 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
+### Added
+
+- Tabs: close one with the middle mouse button. Each tab shows its method, tabs shrink before
+  the strip scrolls, the mouse wheel scrolls it, and the active tab stays in view. The button
+  with the tab count lists every open tab to search, switch to or close.
+- OAuth 2 tokens show whether they still work: a coloured badge reads "Expires in 1 h 30 min",
+  turns amber in the last 5 minutes and red once expired ("renewed on send" when the token
+  refreshes itself). The exact time is in the tooltip.
+
+### Changed
+
+- Picking an example shows its values in the editor, where you edit them; "Update example" saves
+  the edits into it. "Apply to editor" is gone, since picking does that.
+- Saving a request that holds a secret's value now asks, naming the secret, and "Save anyway"
+  writes it. Text inside `{{variable}}` references no longer counts as a secret's value.
+- The environments dialog opens on the environment in use.
+
+### Fixed
+
+- Saving an example no longer resets the editor to the request's own params, and updating an
+  example no longer drops its other changes.
+
 ## [0.8.0] - 2026-11-26
 
 ### Added
