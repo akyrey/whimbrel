@@ -104,6 +104,9 @@ describe("auth", () => {
         "Using “Token 1”",
       );
     });
+    expect(within(panel).getByLabelText("Token expiry")).toHaveTextContent(
+      /^Expires in (1 h|59 min)$/,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByLabelText("Response body")).toHaveTextContent("Bearer access-1");
     await userEvent.click(screen.getByRole("button", { name: "Forget token" }));
@@ -145,6 +148,8 @@ describe("auth", () => {
 
     await userEvent.click(within(panel()).getByRole("button", { name: "Manage tokens (2)" }));
     const dialog = await screen.findByRole("dialog", { name: "OAuth 2 tokens" });
+    expect(within(dialog).getAllByLabelText("Token expiry")).toHaveLength(2);
+    expect(within(dialog).getByText("In use")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("radio", { name: "Use Alice" }));
     await waitFor(() => {
       expect(within(dialog).getByRole("radio", { name: "Use Alice" })).toBeChecked();

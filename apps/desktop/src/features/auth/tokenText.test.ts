@@ -1,5 +1,7 @@
 import type { OAuthStatus, OAuthToken } from "../../ipc";
-import { MAX_TOKEN_NAME, checkName, describeStatus, expiry } from "./tokenText";
+import { MAX_TOKEN_NAME, checkName, describeStatus, tokenState } from "./tokenText";
+
+const MINUTE = 60_000;
 
 const token = (over: Partial<OAuthToken> = {}): OAuthToken => ({
   id: "a",
@@ -23,13 +25,18 @@ const status = (tokens: OAuthToken[]): OAuthStatus => ({
 });
 
 describe("token text", () => {
-  it("says when a token stops working", () => {
-    expect(expiry(token(), 10)).toBe("no expiry given");
-    expect(expiry(token({ expiresAtMs: 5 }), 10)).toBe("expired");
-    expect(expiry(token({ expiresAtMs: 5, canRefresh: true }), 10)).toBe(
-      "expired, renewed on send",
-    );
-    expect(expiry(token({ expiresAtMs: 20 }), 10)).toMatch(/^until /);
+  it("tells a valid token from one expiring soon, an expired one and one that renews", () => {
+    const now = 1_000 * MINUTE;
+    const at = (minutes: number, canRefresh = false) =>
+      tokenState(token({ expiresAtMs: now + minutes * MINUTE, canRefresh }), now);
+
+    expect(at(90)).toEqual({ kind: "valid", label: "Expires in 1 h 30 min" });
+    expect(at(3)).toEqual({ kind: "expiring", label: "Expires in 3 min" });
+    expect(at(0.5)).toEqual({ kind: "expiring", label: "Expires in less than a minute" });
+    expect(at(-2)).toEqual({ kind: "expired", label: "Expired 2 min ago" });
+    expect(at(-60 * 26)).toEqual({ kind: "expired", label: "Expired 1 d 2 h ago" });
+    expect(at(-2, true)).toEqual({ kind: "renews", label: "Expired 2 min ago, renewed on send" });
+    expect(tokenState(token(), now)).toEqual({ kind: "unknown", label: "No expiry given" });
   });
 
   it("describes no tokens, none in use, and the one in use", () => {

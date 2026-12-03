@@ -14,8 +14,10 @@ import {
 import type { Tab } from "../tabs/model";
 import { sendArgs } from "../tabs/tabsStore";
 import { useAuthVersion } from "./authVersion";
+import { TokenBadge } from "./TokenBadge";
+import { useNow } from "./useNow";
 import { TokensDialog } from "./TokensDialog";
-import { MAX_TOKEN_NAME, checkName, describeStatus } from "./tokenText";
+import { MAX_TOKEN_NAME, checkName, describeStatus, tokenState } from "./tokenText";
 
 type Busy = { device: DeviceCode | null } | null;
 
@@ -28,6 +30,7 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
   const [newName, setNewName] = useState("");
   const [managing, setManaging] = useState(false);
   const inherited = useAuthVersion((s) => s.version);
+  const nowMs = useNow();
   const args = sendArgs(tab);
   const key = JSON.stringify([args.root, args.path, args.auth, args.environment]);
 
@@ -51,6 +54,7 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
   if (!status?.configured) return null;
 
   const active = status.tokens.find((t) => t.active);
+  const expired = active !== undefined && tokenState(active, nowMs).kind === "expired";
 
   const change = async (request: TokenChange) => {
     try {
@@ -88,9 +92,10 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
     <div
       role="group"
       aria-label="OAuth 2 token"
-      className="flex flex-wrap items-center gap-2 rounded bg-zinc-900 px-3 py-2 text-sm"
+      className={`flex flex-wrap items-center gap-2 rounded border bg-zinc-900 px-3 py-2 text-sm ${expired ? "border-rose-800" : "border-transparent"}`}
     >
       <span className="text-zinc-300">{describeStatus(status)}</span>
+      {active !== undefined && <TokenBadge token={active} nowMs={nowMs} />}
       {busy === null ? (
         <>
           <input
@@ -152,6 +157,7 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
       {managing && (
         <TokensDialog
           tokens={status.tokens}
+          nowMs={nowMs}
           onChange={change}
           onError={(message) => {
             toast.error(message);

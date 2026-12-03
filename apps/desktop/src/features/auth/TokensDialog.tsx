@@ -2,17 +2,19 @@ import { Button, Modal } from "@roost/ui";
 import { useState } from "react";
 
 import type { OAuthToken, TokenChange } from "../../ipc";
-import { MAX_TOKEN_NAME, checkName, expiry } from "./tokenText";
+import { TokenBadge } from "./TokenBadge";
+import { MAX_TOKEN_NAME, checkName, duration, tokenState } from "./tokenText";
 
 type Props = {
   tokens: OAuthToken[];
+  nowMs: number;
   /** Applies a change; rejects (after telling the user) when it fails. */
   onChange: (change: TokenChange) => Promise<void>;
   onError: (message: string) => void;
   onClose: () => void;
 };
 
-type RowProps = Omit<Props, "tokens" | "onClose"> & { token: OAuthToken; nowMs: number };
+type RowProps = Omit<Props, "tokens" | "onClose"> & { token: OAuthToken };
 
 function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
   const [name, setName] = useState(token.name);
@@ -32,13 +34,15 @@ function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
   };
 
   const details = [
-    `got ${new Date(token.obtainedAtMs).toLocaleString()}`,
-    expiry(token, nowMs),
+    `Obtained ${duration(Math.max(nowMs - token.obtainedAtMs, 0))} ago`,
     token.scope === null ? null : `scope ${token.scope}`,
   ].filter((part) => part !== null);
+  const gone = tokenState(token, nowMs).kind === "expired";
 
   return (
-    <li className="flex items-center gap-3 rounded bg-zinc-800/60 px-3 py-2 text-sm">
+    <li
+      className={`flex items-center gap-3 rounded border px-3 py-2 text-sm ${token.active ? "border-sky-800 bg-zinc-800/80" : "border-transparent bg-zinc-800/40"} ${gone ? "opacity-70" : ""}`}
+    >
       <input
         type="radio"
         name="oauth-token-in-use"
@@ -64,7 +68,16 @@ function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
             }
           }}
         />
-        <span className="text-xs text-zinc-500">{details.join(" · ")}</span>
+        <span
+          className="text-xs text-zinc-500"
+          title={new Date(token.obtainedAtMs).toLocaleString()}
+        >
+          {details.join(" · ")}
+        </span>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        {token.active && <span className="text-xs font-medium text-sky-300">In use</span>}
+        <TokenBadge token={token} nowMs={nowMs} />
       </div>
       <Button
         aria-label={`Delete ${token.name}`}
@@ -77,8 +90,7 @@ function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
 }
 
 /** The tokens kept for one OAuth 2 configuration: pick the one in use, rename, delete. */
-export function TokensDialog({ tokens, onChange, onError, onClose }: Props) {
-  const [nowMs] = useState(() => Date.now());
+export function TokensDialog({ tokens, nowMs, onChange, onError, onClose }: Props) {
   return (
     <Modal
       title="OAuth 2 tokens"
