@@ -116,7 +116,7 @@ describe("variables and environments", () => {
     expect(screen.getByRole("combobox", { name: "Environment" })).toHaveFocus();
   });
 
-  it("stores a secret, masks it, asks before a protected send, and refuses to save it", async () => {
+  it("stores a secret, masks it, asks before a protected send and before saving it", async () => {
     await openPing();
     await setUrl("{{base}}/echo");
     await userEvent.click(screen.getByRole("tab", { name: /^Headers/ }));
@@ -131,7 +131,10 @@ describe("variables and environments", () => {
     await closeDialog();
     await userEvent.click(screen.getByRole("button", { name: "Edit environments" }));
     const editor = screen.getByRole("dialog", { name: "Environments" });
-    await userEvent.click(within(editor).getByRole("button", { name: /Production/ }));
+    expect(within(editor).getByRole("button", { name: /Production/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await userEvent.type(await within(editor).findByLabelText("Value of apiKey"), "sk-live-9999");
     await userEvent.click(within(editor).getByRole("button", { name: "Set" }));
     expect(await within(editor).findByText("set")).toBeInTheDocument();
@@ -154,7 +157,21 @@ describe("variables and environments", () => {
     await userEvent.clear(screen.getByRole("textbox", { name: "Header 1 value" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Header 1 value" }), "sk-live-9999");
     await userEvent.keyboard("{Control>}s{/Control}");
-    expect(await screen.findByText(/holds the value of the secret apiKey/)).toBeInTheDocument();
+    const ask = await screen.findByRole("dialog", { name: "Save a secret's value?" });
+    expect(ask).toHaveTextContent(/holds the value of the secret apiKey/);
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("unsaved")).toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}s{/Control}");
+    await userEvent.click(
+      within(await screen.findByRole("dialog", { name: "Save a secret's value?" })).getByRole(
+        "button",
+        { name: "Save anyway" },
+      ),
+    );
+    await waitFor(() => {
+      expect(screen.queryByLabelText("unsaved")).toBeNull();
+    });
   });
 
   it("creates, edits and deletes an environment, and saves collection variables", async () => {
@@ -197,7 +214,7 @@ describe("variables and environments", () => {
 });
 
 describe("examples", () => {
-  it("saves edits as an example, sends with it, applies, updates and deletes it", async () => {
+  it("saves edits as an example and keeps showing them, updates and deletes it", async () => {
     const tree = await openPing();
     await pickEnvironment("Local");
     await setUrl("http://localhost/echo?page=2");
@@ -206,20 +223,31 @@ describe("examples", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Example name" }), "Page 2{Enter}");
 
     expect(await within(tree).findByRole("button", { name: /Page 2/ })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "URL" })).toHaveValue("http://localhost/echo");
+    expect(screen.getByRole("textbox", { name: "URL" })).toHaveValue(
+      "http://localhost/echo?page=2",
+    );
     expect(screen.getByRole("combobox", { name: "Example" })).toHaveDisplayValue("Page 2");
+    expect(screen.queryByLabelText("unsaved")).toBeNull();
     expect(await within(await preview()).findByLabelText("Request as sent")).toHaveTextContent(
       "echo?page=2",
     );
     await closeDialog();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply to editor" }));
+    await setUrl("http://localhost/echo?page=3");
+    await userEvent.click(screen.getByRole("button", { name: "Update example" }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText("unsaved")).toBeNull();
+    });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Example" }), "No example");
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "URL" })).toHaveValue("http://localhost/echo");
+    });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Example" }), "Page 2");
     await waitFor(() => {
       expect(screen.getByRole("textbox", { name: "URL" })).toHaveValue(
-        "http://localhost/echo?page=2",
+        "http://localhost/echo?page=3",
       );
     });
-    await userEvent.click(screen.getByRole("button", { name: "Update example" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete example" }));
     await userEvent.click(
       within(screen.getByRole("dialog", { name: "Delete example?" })).getByRole("button", {

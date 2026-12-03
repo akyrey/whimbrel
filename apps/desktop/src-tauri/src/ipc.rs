@@ -43,6 +43,10 @@ pub struct RequestSaveArgs {
     pub stored: wbl_format::StoredRequest,
     /// The hash `request_read` (or the last save) returned.
     pub hash: String,
+    /// Writes the request even when it holds a secret's value: the user confirmed it.
+    #[serde(default)]
+    #[ts(optional)]
+    pub allow_secrets: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -52,6 +56,10 @@ pub struct RequestCreateArgs {
     /// `""` for the collection's top level.
     pub folder: String,
     pub stored: wbl_format::StoredRequest,
+    /// Writes the request even when it holds a secret's value: the user confirmed it.
+    #[serde(default)]
+    #[ts(optional)]
+    pub allow_secrets: Option<bool>,
 }
 
 /// New folder (`path` is the parent) or rename (`path` is the request).

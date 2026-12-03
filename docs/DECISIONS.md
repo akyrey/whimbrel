@@ -166,7 +166,7 @@ part most exposed to what a response contains.
 example; the backend lays the example over it, resolves variables (secrets from the
 keychain), sends, and masks secrets in previews. Secret values travel only one way: from the
 editor's password field to `secret_set`. Saving refuses text holding the value of any of the
-collection's secrets. Example overlays are computed by `wbl-core` through two pure commands,
+collection's secrets, unless the user confirms (D-H26). Example overlays are computed by `wbl-core` through two pure commands,
 so the rules exist once.
 **Consequences.** Variable autocomplete and hover (Phase 8) will need names and plain values
 from the backend, secrets masked. A response that echoes a secret shows it: that is the
@@ -404,3 +404,24 @@ use is named (`oauth_redirect`). Postman imports keep a callback URL that qualif
 **Consequences.** The redirect URI is not part of the token cache key: it changes how the code
 arrives, not the token. Non-loopback callbacks (an embedded window that intercepts the redirect)
 remain possible later, as an opt-in beside the system browser.
+
+## D-H26 Saving a secret's value asks instead of refusing; a picked example is what the editor shows (2026-12-03)
+
+**Context.** The save guard matched any secret value of four or more characters as a substring,
+including inside `{{name}}` references, so a request using a short or common secret value (a
+user name, a tenant id that is also a plain variable) could not be saved at all. Separately,
+saving an example put the base request back in the editor: the example's query and headers
+seemed lost, and "Update example" then measured new edits against the base and dropped the
+example's other overrides.
+**Decision.** The guard blanks `{{…}}` references before matching. In the app, a refusal
+(`contains_secret`) becomes a question naming the secret; "Save anyway" resends with
+`allowSecrets`, which skips the guard for that one write. The MCP server keeps refusing (no one
+to ask). For examples, a picked example is laid over the request and shown in the editor
+(`Tab.example`: the base and the example as applied); edits go into the example, the dirty mark
+compares against it, and saving the tab writes the base request with the example's overlay
+recomputed (`exampleOverlay(base, shown)`), keeping its variables and order. Sending a picked
+example passes only its variables, since the editor already holds its inputs. Leaving an edited
+example asks first. "Apply to editor" is gone: picking does that.
+**Consequences.** A secret value can reach a committed file when the user says so; the dialog
+says it is written in plain text. Unsaved tabs remember the base request, not an example's
+unsaved edits.

@@ -1,13 +1,14 @@
 import { Button, ConfirmDialog, toast } from "@roost/ui";
 import { useState } from "react";
 
-import { type Example, exampleApply, exampleOverlay, toAppError } from "../../ipc";
+import { exampleOverlay, toAppError } from "../../ipc";
 import { useCollections } from "../collections/collectionsStore";
 import { NameDialog } from "../collections/NameDialog";
-import { type Tab, pickedExample } from "../tabs/model";
+import { type Tab, exampleEdited, pickedExample } from "../tabs/model";
+import { saveTab } from "../tabs/saveTab";
 import { useTabs } from "../tabs/tabsStore";
 
-type Dialog = "new" | "delete" | null;
+type Dialog = { kind: "new" } | { kind: "delete" } | { kind: "switch"; to: string | null } | null;
 
 async function attempt(what: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -17,31 +18,38 @@ async function attempt(what: string, run: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Records the tab's edits as `example` (new or replacing one with its id), and puts the
- * request back as saved: the edits now live in the example. Saves when the tab has a file. */
-async function storeExample(tab: Tab, id: string, name: string): Promise<void> {
-  const example = await exampleOverlay(tab.saved.request, tab.draft.request, id, name);
-  const others = tab.draft.examples.filter((e) => e.id !== id);
-  const kept = tab.draft.examples.find((e) => e.id === id);
-  const placed: Example = { ...example, order: kept?.order ?? (others.length + 1) * 10 };
-  const { edit, pickExample } = useTabs.getState();
-  edit(tab.id, (d) => ({ ...d, request: tab.saved.request, examples: [...others, placed] }));
-  pickExample(tab.id, id);
-  await persist(tab);
+const findTab = (id: string): Tab | undefined => useTabs.getState().tabs.find((t) => t.id === id);
+
+/** Records the editor's inputs as a new example and picks it: the editor keeps showing them,
+ * over the request as saved. Saves when the tab has a file. */
+async function addExample(tab: Tab, name: string): Promise<void> {
+  const base = tab.example?.base ?? tab.saved.request;
+  const example = await exampleOverlay(base, tab.draft.request, crypto.randomUUID(), name);
+  const last = Math.max(0, ...tab.draft.examples.map((e) => e.order));
+  useTabs.getState().addExample(tab.id, { ...example, order: last + 10 }, base);
+  await persist(tab.id);
 }
 
-/** Saves the tab when it has a file, and shows the change in the tree. */
-async function persist(tab: Tab): Promise<void> {
-  if (!tab.file) return;
-  await useTabs.getState().save(tab.id);
-  await useCollections.getState().refresh(tab.file.root);
+/** Saves the tab when it has a file (a picked example's edits go into it), and shows the
+ * change in the tree. */
+async function persist(id: string): Promise<void> {
+  const file = findTab(id)?.file;
+  if (!file) return;
+  if (!(await saveTab(id))) return;
+  await useCollections.getState().refresh(file.root);
 }
+
+const pick = (id: string, exampleId: string | null) =>
+  attempt("show the example", () => useTabs.getState().pickExample(id, exampleId));
 
 /** Saved examples of the request: pick one to send with, apply, save, update, delete (FR-2.8). */
 export function ExamplesBar({ tab }: { tab: Tab }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const picked = pickedExample(tab);
-  const { pickExample, edit } = useTabs.getState();
+  const edited = exampleEdited(tab);
+  const close = () => {
+    setDialog(null);
+  };
 
   return (
     <div className="flex items-center gap-2 text-sm">
@@ -50,7 +58,9 @@ export function ExamplesBar({ tab }: { tab: Tab }) {
         className="input w-48"
         value={picked?.id ?? ""}
         onChange={(e) => {
-          pickExample(tab.id, e.target.value === "" ? null : e.target.value);
+          const to = e.target.value === "" ? null : e.target.value;
+          if (edited) setDialog({ kind: "switch", to });
+          else void pick(tab.id, to);
         }}
       >
         <option value="">No example</option>
@@ -60,9 +70,14 @@ export function ExamplesBar({ tab }: { tab: Tab }) {
           </option>
         ))}
       </select>
+      {picked && (
+        <span className="text-xs text-zinc-400">
+          {edited ? "Editing the example (unsaved)" : "Editing the example"}
+        </span>
+      )}
       <Button
         onClick={() => {
-          setDialog("new");
+          setDialog({ kind: "new" });
         }}
       >
         Save as example…
@@ -70,59 +85,61 @@ export function ExamplesBar({ tab }: { tab: Tab }) {
       {picked && (
         <>
           <Button
-            onClick={() =>
-              void attempt("apply the example", async () => {
-                const request = await exampleApply(tab.draft.request, picked);
-                edit(tab.id, (d) => ({ ...d, request }));
-              })
-            }
-          >
-            Apply to editor
-          </Button>
-          <Button
-            onClick={() =>
-              void attempt("update the example", () => storeExample(tab, picked.id, picked.name))
-            }
+            disabled={!edited}
+            onClick={() => void attempt("update the example", () => persist(tab.id))}
           >
             Update example
           </Button>
           <Button
             onClick={() => {
-              setDialog("delete");
+              setDialog({ kind: "delete" });
             }}
           >
             Delete example
           </Button>
         </>
       )}
-      {dialog === "new" && (
+      {dialog?.kind === "new" && (
         <NameDialog
           title="Save as example"
           label="Example name"
           initial=""
           confirmLabel="Save"
-          onCancel={() => {
-            setDialog(null);
-          }}
+          onCancel={close}
           onSubmit={(name) => {
-            setDialog(null);
-            void attempt("save the example", () => storeExample(tab, crypto.randomUUID(), name));
+            close();
+            void attempt("save the example", () => addExample(tab, name));
           }}
         />
       )}
-      {dialog === "delete" && picked && (
+      {dialog?.kind === "switch" && (
+        <ConfirmDialog
+          title="Discard the example's edits?"
+          message={`The unsaved edits to "${picked?.name ?? ""}" are lost.`}
+          confirmLabel="Discard"
+          onCancel={close}
+          onConfirm={() => {
+            close();
+            void pick(tab.id, dialog.to);
+          }}
+        />
+      )}
+      {dialog?.kind === "delete" && picked && (
         <ConfirmDialog
           title="Delete example?"
           message={`"${picked.name}" is removed from the request.`}
           confirmLabel="Delete"
-          onCancel={() => {
-            setDialog(null);
-          }}
+          onCancel={close}
           onConfirm={() => {
-            setDialog(null);
-            pickExample(tab.id, null);
-            edit(tab.id, (d) => ({ ...d, examples: d.examples.filter((e) => e.id !== picked.id) }));
-            void attempt("delete the example", () => persist(tab));
+            close();
+            void attempt("delete the example", async () => {
+              await useTabs.getState().pickExample(tab.id, null);
+              useTabs.getState().edit(tab.id, (d) => ({
+                ...d,
+                examples: d.examples.filter((e) => e.id !== picked.id),
+              }));
+              await persist(tab.id);
+            });
           }}
         />
       )}

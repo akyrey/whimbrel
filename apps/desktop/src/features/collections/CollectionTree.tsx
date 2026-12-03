@@ -27,6 +27,7 @@ import {
   moveNode,
   renameFolder,
 } from "./actions";
+import { methodClass } from "./methodClass";
 import { useCollections } from "./collectionsStore";
 import { filterNodes } from "./filter";
 import { type TreeDrag, dragProps, hoverClass, useTreeDrag } from "./treeDrag";
@@ -53,18 +54,10 @@ type Ui = {
 /** The tree's filter box, for the shortcut that focuses it. */
 export const TREE_FILTER_ID = "tree-filter";
 
-const METHOD_CLASS: Record<string, string> = {
-  GET: "text-emerald-400",
-  POST: "text-amber-300",
-  PUT: "text-sky-300",
-  PATCH: "text-violet-300",
-  DELETE: "text-rose-400",
-};
-
 /** Opens the request with the example picked for sending. */
 async function openExample(root: string, path: string, exampleId: string) {
   await useTabs.getState().openFile({ root, path });
-  useTabs.getState().pickExample(fileTabId({ root, path }), exampleId);
+  await useTabs.getState().pickExample(fileTabId({ root, path }), exampleId);
 }
 
 function containerItems(ui: Ui, root: string, folder: string, name: string): ContextMenuItem[] {
@@ -198,9 +191,7 @@ function NodeItem({ node, root, ui, depth, siblings, index }: ItemProps) {
             ui.menu(e, `Actions for ${node.name}`, items);
           }}
         >
-          <span
-            className={`w-12 shrink-0 font-mono text-[10px] ${METHOD_CLASS[node.method] ?? "text-zinc-400"}`}
-          >
+          <span className={`w-12 shrink-0 font-mono text-[10px] ${methodClass(node.method)}`}>
             {node.method}
           </span>
           <span className="truncate">{node.name}</span>

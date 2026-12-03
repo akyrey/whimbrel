@@ -277,19 +277,19 @@ function fileCommand(fs: Fs, command: string, a: Args): Promise<unknown> {
     case "request_read":
       return file ? Promise.resolve(file) : fail("io", "No such file");
     case "request_save": {
-      const { stored, hash } = a as unknown as RequestSaveArgs;
+      const { stored, hash, allowSecrets } = a as unknown as RequestSaveArgs;
       if (!file) return fail("io", "No such file");
       if (file.hash !== hash)
         return fail("conflict", "The file changed on disk since it was opened");
-      const leak = guard(DEMO_ROOT, JSON.stringify(stored));
+      const leak = allowSecrets ? null : guard(DEMO_ROOT, JSON.stringify(stored));
       if (leak) return Promise.reject(leak);
       const saved = { stored, hash: nextHash() };
       fs.files.set(a.path, saved);
       return Promise.resolve(saved.hash);
     }
     case "request_create": {
-      const { folder, stored } = a as unknown as RequestCreateArgs;
-      const leak = guard(DEMO_ROOT, JSON.stringify(stored));
+      const { folder, stored, allowSecrets } = a as unknown as RequestCreateArgs;
+      const leak = allowSecrets ? null : guard(DEMO_ROOT, JSON.stringify(stored));
       if (leak) return Promise.reject(leak);
       const path = unique(fs, folder, stored.name, ".req.toml");
       fs.files.set(path, { stored: { ...stored, order: 100 }, hash: nextHash() });

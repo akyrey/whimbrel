@@ -212,7 +212,9 @@ function EnvironmentForm({
 /** Environments, secrets and variables of one collection (Phase 3, task 3.6). */
 export function EnvironmentEditor({ root, onClose }: { root: string; onClose: () => void }) {
   const entries = useEnvironments((s) => s.entries[root] ?? NO_ENVIRONMENTS);
-  const [selected, setSelected] = useState<Selected>(entries[0]?.id ?? null);
+  // Opens on the environment in use, so its values are the ones shown first.
+  const activeId = useEnvironments((s) => s.active[root]);
+  const [selected, setSelected] = useState<Selected>(activeId ?? entries[0]?.id ?? null);
   const [naming, setNaming] = useState(false);
 
   const create = (name: string) =>

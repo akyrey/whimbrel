@@ -1,7 +1,8 @@
 /** Every action as a palette command (FR-9.1). */
 import type { PaletteItem } from "@roost/palette";
+import { toast } from "@roost/ui";
 
-import { historyClear } from "../../ipc";
+import { historyClear, toAppError } from "../../ipc";
 import { closeCollection, exportHttp, openCollection } from "../collections/actions";
 import { useCollections } from "../collections/collectionsStore";
 import { useEnvironments } from "../environments/environmentsStore";
@@ -26,8 +27,17 @@ function exampleItems(send: (id: string) => void): PaletteItem[] {
   if (!tab) return [];
   return tab.draft.examples.map((example) =>
     item(`example:${example.id}`, "Examples", `Send ${tab.draft.name} › ${example.name}`, () => {
-      useTabs.getState().pickExample(tab.id, example.id);
-      send(tab.id);
+      void useTabs
+        .getState()
+        .pickExample(tab.id, example.id)
+        .then(
+          () => {
+            send(tab.id);
+          },
+          (caught: unknown) => {
+            toast.error(`Could not use the example: ${toAppError(caught).message}`);
+          },
+        );
     }),
   );
 }

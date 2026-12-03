@@ -168,10 +168,27 @@ pub fn masked(resolved: &Resolved) -> Request {
     wbl_core::interpolate::mask_request(&resolved.request, &resolved.secrets)
 }
 
+/// `text` with each `{{reference}}` blanked: a variable's name is not a value it could leak.
+fn without_references(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        let Some(len) = rest[start..].find("}}") else {
+            break;
+        };
+        out.push_str(&rest[..start]);
+        out.push(' ');
+        rest = &rest[start + len + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Refuses to write `text` into the collection when it holds the value of one of the
 /// collection's secrets (FR-2.8.5); the error names the secret, never its value.
 pub fn guard(root: &Path, text: &str, secrets: &Secrets) -> Result<(), EngineError> {
     let collection_id = collection::id(root)?;
+    let text = &without_references(text);
     for entry in environments::list(root)? {
         if entry.error.is_some() {
             continue;
@@ -241,6 +258,31 @@ mod tests {
             guard(&root, "{{key}} and 12", &f.secrets).is_ok(),
             "short secrets are not looked for"
         );
+    }
+
+    #[test]
+    fn guard_ignores_a_secret_value_that_is_only_a_variable_reference() {
+        let f = fixture();
+        let root = f.root();
+        let id = environments::create(
+            &root,
+            &Environment {
+                name: "Dev".into(),
+                protected: false,
+                variables: Default::default(),
+                secrets: vec![SecretName {
+                    name: "user".into(),
+                    description: String::new(),
+                }],
+            },
+        )
+        .unwrap();
+        f.secrets
+            .set(&f.collection_id(), &id, "user", "username")
+            .unwrap();
+
+        assert!(guard(&root, "name = \"{{username}}\"", &f.secrets).is_ok());
+        assert!(guard(&root, "{{username}} is username", &f.secrets).is_err());
     }
 
     #[test]

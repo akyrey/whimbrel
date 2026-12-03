@@ -5,4 +5,8 @@ export type RequestCreateArgs = { root: string,
 /**
  * `""` for the collection's top level.
  */
-folder: string, stored: StoredRequest, };
+folder: string, stored: StoredRequest, 
+/**
+ * Writes the request even when it holds a secret's value: the user confirmed it.
+ */
+allowSecrets?: boolean, };

@@ -108,13 +108,26 @@ fn text_of(stored: &wbl_format::StoredRequest) -> String {
     wbl_format::RequestFile::new(stored).to_string()
 }
 
+/// The secret guard, unless the user confirmed writing a secret's value.
+fn guard_unless_allowed(
+    root: &Path,
+    stored: &wbl_format::StoredRequest,
+    allow: Option<bool>,
+    secrets: &Secrets,
+) -> Result<(), AppError> {
+    if allow == Some(true) {
+        return Ok(());
+    }
+    Ok(guard(root, &text_of(stored), secrets)?)
+}
+
 pub fn save(
     state: &Collections,
     secrets: &Secrets,
     args: &RequestSaveArgs,
 ) -> Result<String, AppError> {
     let root = state.opened(&args.root)?;
-    guard(&root, &text_of(&args.stored), secrets)?;
+    guard_unless_allowed(&root, &args.stored, args.allow_secrets, secrets)?;
     Ok(collection::save_request(
         &root,
         &args.path,
@@ -129,7 +142,7 @@ pub fn create_request(
     args: &RequestCreateArgs,
 ) -> Result<String, AppError> {
     let root = state.opened(&args.root)?;
-    guard(&root, &text_of(&args.stored), secrets)?;
+    guard_unless_allowed(&root, &args.stored, args.allow_secrets, secrets)?;
     Ok(collection::create_request(
         &root,
         &args.folder,

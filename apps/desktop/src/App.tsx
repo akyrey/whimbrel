@@ -51,6 +51,8 @@ import { cancelSend, confirmSend, sendTab, useSendConfirm } from "./features/sen
 import { ConflictBar } from "./features/tabs/ConflictBar";
 import { type Tab, neighbourId } from "./features/tabs/model";
 import { TabStrip } from "./features/tabs/TabStrip";
+import { SecretSaveDialog } from "./features/tabs/SecretSaveDialog";
+import { saveTab } from "./features/tabs/saveTab";
 import { useActiveTab, useTabs } from "./features/tabs/tabsStore";
 
 type Overlay = "palette" | "shortcuts" | null;
@@ -99,9 +101,11 @@ async function saveActive(): Promise<void> {
     return;
   }
   try {
-    await useTabs
-      .getState()
-      .save(id, firstRoot === undefined ? undefined : { root: firstRoot, path: "" });
+    const saved = await saveTab(
+      id,
+      firstRoot === undefined ? undefined : { root: firstRoot, path: "" },
+    );
+    if (!saved) return;
     const root = useTabs.getState().tabs.find((t) => t.id === activeId())?.file?.root;
     if (root) await useCollections.getState().refresh(root);
   } catch (caught) {
@@ -392,6 +396,7 @@ export function App() {
       )}
       <SendConfirm />
       <AppDialogs />
+      <SecretSaveDialog />
       <UpdatePrompt />
       <RunnerDialog />
       <Toaster />

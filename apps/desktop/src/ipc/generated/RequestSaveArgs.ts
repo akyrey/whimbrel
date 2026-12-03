@@ -5,4 +5,8 @@ export type RequestSaveArgs = { root: string, path: string, stored: StoredReques
 /**
  * The hash `request_read` (or the last save) returned.
  */
-hash: string, };
+hash: string, 
+/**
+ * Writes the request even when it holds a secret's value: the user confirmed it.
+ */
+allowSecrets?: boolean, };

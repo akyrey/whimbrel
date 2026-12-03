@@ -96,6 +96,7 @@ fn create_read_save_and_conflict() {
             root: root.clone(),
             folder: String::new(),
             stored: stored("Ping"),
+            allow_secrets: None,
         },
     )
     .unwrap();
@@ -109,6 +110,7 @@ fn create_read_save_and_conflict() {
         path: path.clone(),
         stored: edited,
         hash: read_back.hash.clone(),
+        allow_secrets: None,
     };
 
     let new_hash = save(&state, &secrets(), &save_args).unwrap();
@@ -128,6 +130,7 @@ fn folders_rename_duplicate_move_order_and_delete() {
             root: root.clone(),
             folder: String::new(),
             stored: stored("Ping"),
+            allow_secrets: None,
         },
     )
     .unwrap();
@@ -243,4 +246,39 @@ fn folder_and_collection_headers_are_read_and_saved() {
         headers_read(&state, &node(&root, "../x")).unwrap_err().code,
         "invalid_path"
     );
+}
+
+#[test]
+fn a_secret_value_is_written_only_when_the_user_confirms_it() {
+    let (dir, state, root) = created();
+    let keys = secrets();
+    let env = collection::environments::create(
+        dir.path(),
+        &wbl_format::Environment {
+            name: "Dev".into(),
+            protected: false,
+            variables: Default::default(),
+            secrets: vec![wbl_format::SecretName {
+                name: "token".into(),
+                description: String::new(),
+            }],
+        },
+    )
+    .unwrap();
+    let id = collection::id(dir.path()).unwrap();
+    keys.set(&id, &env, "token", "hunter22").unwrap();
+    let mut leaky = stored("Leaky");
+    leaky.request.url = "https://example.com/?t=hunter22".into();
+    let args = |allow| RequestCreateArgs {
+        root: root.clone(),
+        folder: String::new(),
+        stored: leaky.clone(),
+        allow_secrets: allow,
+    };
+
+    let refused = create_request(&state, &keys, &args(None)).unwrap_err();
+    let written = create_request(&state, &keys, &args(Some(true)));
+
+    assert_eq!(refused.code, "contains_secret");
+    assert!(written.is_ok());
 }

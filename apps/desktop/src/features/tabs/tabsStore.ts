@@ -3,9 +3,13 @@ import { create } from "zustand";
 import { useCollections } from "../collections/collectionsStore";
 import { activeEnvironment } from "../environments/environmentsStore";
 import {
+  type Example,
+  type Request,
   type RequestSendArgs,
   type StoredRequest,
   type StreamEvent,
+  exampleApply,
+  exampleOverlay,
   requestCancel,
   requestCreate,
   requestRead,
@@ -19,11 +23,13 @@ import {
   type FileRef,
   type SendStatus,
   type Tab,
+  baseDraft,
   changedOnDisk,
   fileTab,
   fileTabId,
   isDirty,
   isUnder,
+  leftExample,
   looseTab,
   moved,
   pickedExample,
@@ -32,6 +38,8 @@ import {
   savedAs,
   sending,
   scratchTab,
+  viewingExample,
+  withExample,
 } from "./model";
 
 const STORAGE_KEY = "whimbrel.tabs";
@@ -55,14 +63,17 @@ type TabsState = {
   activate: (id: string) => void;
   close: (id: string) => void;
   edit: (id: string, change: (draft: StoredRequest) => StoredRequest) => void;
-  /** Saves to its file; a scratch tab is created in `folder` of `root`. */
-  save: (id: string, target?: FileRef) => Promise<void>;
+  /** Saves to its file; a scratch tab is created in `folder` of `root`. `allowSecrets` writes
+   * it even when it holds a secret's value, once the user confirmed that. */
+  save: (id: string, target?: FileRef, options?: SaveOptions) => Promise<void>;
   resolve: (id: string, keep: "mine" | "theirs") => void;
   send: (id: string) => Promise<void>;
   /** Opens a request that has no file (cURL import, history) in a new tab. */
   openLoose: (stored: StoredRequest, status?: SendStatus) => void;
-  /** Picks the example sending uses (`null`: the request as it is). */
-  pickExample: (id: string, exampleId: string | null) => void;
+  /** Picks the example the editor shows and sending uses (`null`: the request itself). */
+  pickExample: (id: string, exampleId: string | null) => Promise<void>;
+  /** Adds `example` (the editor's inputs as an overlay on `base`) and picks it. */
+  addExample: (id: string, example: Example, base: Request) => void;
   cancel: (id: string) => Promise<void>;
   changedOnDisk: (root: string, paths: string[]) => Promise<void>;
   renamed: (root: string, from: string, to: string, name: string) => void;
@@ -72,7 +83,19 @@ type TabsState = {
   restore: () => Promise<void>;
 };
 
+export type SaveOptions = { allowSecrets?: boolean };
+
 let scratchCount = 0;
+
+/** What saving writes: the draft, with a picked example's edits folded into that example. */
+async function storedOf(tab: Tab): Promise<StoredRequest> {
+  const view = tab.example;
+  const picked = pickedExample(tab);
+  if (!view || !picked) return baseDraft(tab);
+  const overlay = await exampleOverlay(view.base, tab.draft.request, picked.id, picked.name);
+  const example = { ...overlay, order: picked.order, variables: picked.variables };
+  return withExample(tab.draft, view.base, example);
+}
 
 /** The collection a tab's variables come from: its own, or the first open one for a scratch
  * request. */
@@ -84,7 +107,10 @@ export function rootOf(tab: Tab): string | undefined {
 export function sendArgs(tab: Tab): RequestSendArgs {
   const root = rootOf(tab);
   const environment = activeEnvironment(root)?.id;
-  const example = pickedExample(tab);
+  const picked = pickedExample(tab);
+  // The editor already shows a picked example's inputs; only its variables still apply.
+  const example =
+    picked && tab.example ? { ...picked, query: [], headers: [], body: null } : picked;
   return {
     requestId: tab.id,
     request: tab.draft.request,
@@ -115,9 +141,9 @@ export const useTabs = create<TabsState>()((set, get) => {
     const tabs = get().tabs;
     const files = tabs.flatMap((t) => (t.file ? [t.file] : []));
     const drafts = Object.fromEntries(
-      tabs.filter((t) => t.file && isDirty(t)).map((t) => [t.id, t.draft]),
+      tabs.filter((t) => t.file && isDirty(t)).map((t) => [t.id, baseDraft(t)]),
     );
-    const scratch = tabs.filter((t) => !t.file).map((t) => ({ id: t.id, draft: t.draft }));
+    const scratch = tabs.filter((t) => !t.file).map((t) => ({ id: t.id, draft: baseDraft(t) }));
     saveJson(STORAGE_KEY, { files, active: get().activeId, drafts, scratch } satisfies Stored);
   };
   const rememberSoon = () => {
@@ -161,17 +187,19 @@ export const useTabs = create<TabsState>()((set, get) => {
       replace(id, (t) => ({ ...t, draft: change(t.draft) }));
       rememberSoon();
     },
-    save: async (id, target) => {
+    save: async (id, target, options = {}) => {
       const tab = find(id);
       if (!tab) return;
+      const stored = await storedOf(tab);
+      const allowSecrets = options.allowSecrets === true ? { allowSecrets: true } : {};
       // A file that is gone is written again in its folder.
       const destination =
         tab.file && tab.missing
           ? { root: tab.file.root, path: tab.file.path.split("/").slice(0, -1).join("/") }
           : target;
       if (tab.file && !tab.missing && tab.hash !== null) {
-        const hash = await requestSave({ ...tab.file, stored: tab.draft, hash: tab.hash });
-        replace(id, (t) => savedAs(t, hash));
+        const hash = await requestSave({ ...tab.file, stored, hash: tab.hash, ...allowSecrets });
+        replace(id, (t) => savedAs(t, hash, t.file ?? undefined, stored));
         remember();
         return;
       }
@@ -179,13 +207,16 @@ export const useTabs = create<TabsState>()((set, get) => {
         const path = await requestCreate({
           root: destination.root,
           folder: destination.path,
-          stored: tab.draft,
+          stored,
+          ...allowSecrets,
         });
         const read = await requestRead(destination.root, path);
         const file = { root: destination.root, path };
         set({
           tabs: get().tabs.map((t) =>
-            t.id === id ? savedAs({ ...t, draft: read.stored }, read.hash, file) : t,
+            t.id === id
+              ? savedAs(t.example ? t : { ...t, draft: read.stored }, read.hash, file, read.stored)
+              : t,
           ),
           activeId: get().activeId === id ? fileTabId(file) : get().activeId,
         });
@@ -228,8 +259,21 @@ export const useTabs = create<TabsState>()((set, get) => {
       const tab = looseTab(`scratch-${String(scratchCount)}`, stored, status);
       set({ tabs: [...get().tabs, tab], activeId: tab.id });
     },
-    pickExample: (id, exampleId) => {
-      replace(id, (t) => ({ ...t, exampleId }));
+    pickExample: async (id, exampleId) => {
+      const tab = find(id);
+      const example = tab?.draft.examples.find((e) => e.id === exampleId);
+      replace(id, leftExample);
+      const left = find(id);
+      if (!left || !example) return;
+      const base = left.draft.request;
+      const applied = await exampleApply(base, example);
+      replace(id, (t) => viewingExample(leftExample(t), example.id, base, applied));
+    },
+    addExample: (id, example, base) => {
+      replace(id, (t) => {
+        const draft = { ...t.draft, examples: [...t.draft.examples, example] };
+        return { ...t, draft, example: { id: example.id, base, applied: draft.request } };
+      });
     },
     cancel: async (id) => {
       if (find(id)?.status.kind !== "sending") return;

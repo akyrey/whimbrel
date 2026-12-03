@@ -70,8 +70,8 @@ collection.
 - FR-2.8 **Saved examples.** Save the current inputs of a request (path params, query,
   headers, body, request variables) under a name such as "Example A". Each example stores only
   what differs from the base request (D-H08).
-  - FR-2.8.1 From an example: apply it to the editor, send with it directly, or open it in a
-    new tab.
+  - FR-2.8.1 Picking an example shows its inputs in the editor, where they are edited; send
+    with it directly, or open it from the tree. Saving an example keeps it picked and shown.
   - FR-2.8.2 Rename, duplicate, delete, reorder and update an example ("save changes to
     Example A"). Unsaved changes made while an example is active are shown as a diff
     against that example.
@@ -79,8 +79,9 @@ collection.
     ("Send Create user › Example A").
   - FR-2.8.4 Optionally store a response with an example as a reference. It is shown next to
     the live response for comparison and is never sent anywhere.
-  - FR-2.8.5 Examples hold `{{secret}}` references, never secret values. Saving an example
-    whose literal text matches a known secret value is refused, with the reason shown.
+  - FR-2.8.5 Examples hold `{{secret}}` references, not secret values. Saving a request or
+    example whose literal text matches a known secret value asks first, naming the secret; the
+    user can save anyway (D-H26). Text inside `{{…}}` references is not matched.
 
 ### FR-3 Responses
 

@@ -7,10 +7,13 @@ import {
   fileTab,
   isDirty,
   isUnder,
+  leftExample,
   moved,
   resolved,
   savedAs,
   scratchTab,
+  viewingExample,
+  withExample,
 } from "./model";
 
 const file = { root: "/c", path: "users/list.req.toml" };
@@ -89,5 +92,42 @@ describe("neighbourId", () => {
     expect(neighbourId(ids, null, 1)).toBe("a");
     expect(neighbourId(ids, "gone", -1)).toBe("a");
     expect(neighbourId([], null, 1)).toBeNull();
+  });
+});
+
+describe("a picked example", () => {
+  const tab = fileTab(file, read("https://api/users", "h1"));
+  const base = tab.draft.request;
+  const shown = { ...base, url: "https://api/users?page=2" };
+
+  it("is what the editor shows, clean until edited, and leaving it puts the request back", () => {
+    const viewing = viewingExample(tab, "ex", base, shown);
+    const edited = { ...viewing, draft: { ...viewing.draft, request: { ...shown, url: "x" } } };
+
+    expect(viewing.draft.request.url).toBe("https://api/users?page=2");
+    expect(isDirty(viewing)).toBe(false);
+    expect(isDirty(edited)).toBe(true);
+    expect(leftExample(edited).draft.request).toEqual(base);
+  });
+
+  it("stays shown after a save that wrote the base request and the example", () => {
+    const viewing = viewingExample(tab, "ex", base, { ...shown, url: "https://api/users?page=3" });
+    const example = {
+      id: "ex",
+      name: "Page",
+      order: 10,
+      variables: {},
+      query: [{ name: "page", value: "3", enabled: true }],
+      headers: [],
+      body: null,
+    };
+    const stored = withExample(viewing.draft, base, example);
+
+    const after = savedAs(viewing, "h2", file, stored);
+
+    expect(after.saved.request).toEqual(base);
+    expect(after.saved.examples).toEqual([example]);
+    expect(after.draft.request.url).toBe("https://api/users?page=3");
+    expect(isDirty(after)).toBe(false);
   });
 });

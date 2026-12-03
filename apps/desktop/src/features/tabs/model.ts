@@ -3,7 +3,9 @@
 import type {
   AppError,
   Checks,
+  Example,
   ReadRequest,
+  Request,
   Response,
   StoredRequest,
   StreamEvent,
@@ -32,10 +34,19 @@ export type Tab = {
   conflict: { disk: StoredRequest; hash: string } | null;
   /** The file is gone (deleted or moved outside the app). */
   missing: boolean;
-  /** The example sending uses, if one is picked. */
-  exampleId: string | null;
+  /** The picked example: the editor shows and edits it (`draft.request` is the example laid
+   * over `base`); saving writes `base` as the request and the edits into the example. */
+  example: ExampleView | null;
   /** The last response before the current one, to compare with (task 10.3). */
   previous: Response | null;
+};
+
+export type ExampleView = {
+  id: string;
+  /** The request under the example, with any unsaved edits it had when the example was picked. */
+  base: Request;
+  /** The example laid over `base` as last picked or saved: edits are measured against it. */
+  applied: Request;
 };
 
 export const NEW_REQUEST: StoredRequest = {
@@ -62,7 +73,7 @@ export function fileTab(file: FileRef, read: ReadRequest): Tab {
     status: { kind: "idle" },
     conflict: null,
     missing: false,
-    exampleId: null,
+    example: null,
     previous: null,
   };
 }
@@ -86,7 +97,7 @@ export function scratchTab(id: string): Tab {
     status: { kind: "idle" },
     conflict: null,
     missing: false,
-    exampleId: null,
+    example: null,
     previous: null,
   };
 }
@@ -96,7 +107,39 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export const isDirty = (tab: Tab): boolean => tab.file === null || !same(tab.saved, tab.draft);
+/** The draft as the file holds it: the base request, not the example shown over it. */
+export const baseDraft = (tab: Tab): StoredRequest =>
+  tab.example ? { ...tab.draft, request: tab.example.base } : tab.draft;
+
+/** The picked example has edits that are not saved into it. */
+export const exampleEdited = (tab: Tab): boolean =>
+  tab.example !== null && !same(tab.example.applied, tab.draft.request);
+
+export const isDirty = (tab: Tab): boolean =>
+  tab.file === null || !same(tab.saved, baseDraft(tab)) || exampleEdited(tab);
+
+/** The editor shows `applied` (example `id` over `base`); edits go into the example. */
+export function viewingExample(tab: Tab, id: string, base: Request, applied: Request): Tab {
+  return { ...tab, example: { id, base, applied }, draft: { ...tab.draft, request: applied } };
+}
+
+/** Back to the request itself; edits to the example that were not saved are dropped. */
+export function leftExample(tab: Tab): Tab {
+  if (!tab.example) return tab;
+  return { ...tab, example: null, draft: { ...tab.draft, request: tab.example.base } };
+}
+
+/** `stored` holds the example's edits after `example` replaced it in `stored.examples`. */
+export function withExample(stored: StoredRequest, base: Request, example: Example): StoredRequest {
+  const exists = stored.examples.some((e) => e.id === example.id);
+  return {
+    ...stored,
+    request: base,
+    examples: exists
+      ? stored.examples.map((e) => (e.id === example.id ? example : e))
+      : [...stored.examples, example],
+  };
+}
 
 export const edited = (tab: Tab, draft: StoredRequest): Tab => ({ ...tab, draft });
 
@@ -107,15 +150,23 @@ export const sending = (tab: Tab): Tab => ({
   previous: tab.status.kind === "done" ? tab.status.response : tab.previous,
 });
 
+/** After writing `stored` (the tab's draft, or with a picked example's edits folded in): a
+ * picked example stays shown, and its edits now count as saved. */
 export const savedAs = (
   tab: Tab,
   hash: string,
   file: FileRef = tab.file ?? { root: "", path: "" },
+  stored: StoredRequest = baseDraft(tab),
 ): Tab => ({
   ...tab,
   id: fileTabId(file),
   file,
-  saved: tab.draft,
+  saved: stored,
+  // Edits typed while the save was under way stay in the draft.
+  draft: tab.example ? { ...stored, request: tab.draft.request } : tab.draft,
+  example: tab.example
+    ? { ...tab.example, base: stored.request, applied: tab.draft.request }
+    : null,
   hash,
   conflict: null,
   missing: false,
@@ -126,7 +177,8 @@ export const savedAs = (
 export function changedOnDisk(tab: Tab, read: ReadRequest): Tab {
   if (read.hash === tab.hash) return { ...tab, missing: false };
   if (!isDirty(tab)) {
-    return { ...tab, saved: read.stored, draft: read.stored, hash: read.hash, missing: false };
+    const followed = { ...tab, example: null, saved: read.stored, draft: read.stored };
+    return { ...followed, hash: read.hash, missing: false };
   }
   return { ...tab, conflict: { disk: read.stored, hash: read.hash }, missing: false };
 }
@@ -136,7 +188,7 @@ export function resolved(tab: Tab, keep: "mine" | "theirs"): Tab {
   if (!tab.conflict) return tab;
   if (keep === "mine") return { ...tab, hash: tab.conflict.hash, conflict: null };
   const { disk, hash } = tab.conflict;
-  return { ...tab, saved: disk, draft: disk, hash, conflict: null };
+  return { ...tab, example: null, saved: disk, draft: disk, hash, conflict: null };
 }
 
 /** After a rename or move inside the app. */
@@ -165,7 +217,7 @@ export function isUnder(tab: Tab, root: string, path: string): boolean {
 
 /** The tab's picked example, if it still exists. */
 export function pickedExample(tab: Tab) {
-  return tab.draft.examples.find((e) => e.id === tab.exampleId) ?? null;
+  return tab.draft.examples.find((e) => e.id === tab.example?.id) ?? null;
 }
 
 /** The tab `step` away from `active` in `ids`, wrapping at the ends; the first tab when `active`

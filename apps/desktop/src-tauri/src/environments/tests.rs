@@ -486,6 +486,7 @@ async fn the_sentinel_secret_never_reaches_a_file_or_the_log() {
                 root: f.root.clone(),
                 folder: String::new(),
                 stored: stored.clone(),
+                allow_secrets: None,
             },
         )
     })
@@ -501,6 +502,7 @@ async fn the_sentinel_secret_never_reaches_a_file_or_the_log() {
                 request: request("{{base}}"),
                 ..stored.clone()
             },
+            allow_secrets: None,
         },
     )
     .unwrap();
@@ -515,6 +517,7 @@ async fn the_sentinel_secret_never_reaches_a_file_or_the_log() {
             path,
             stored,
             hash,
+            allow_secrets: None,
         },
     )
     .unwrap_err();
