@@ -47,8 +47,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <select
             aria-label="Theme"
             className="input"
-            // Focus inside the dialog, so Escape closes it.
-            autoFocus
             value={theme}
             onChange={(e) => {
               change({ theme: e.target.value as ThemeSetting });

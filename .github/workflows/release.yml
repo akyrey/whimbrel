@@ -28,9 +28,9 @@ permissions:
 
 jobs:
   release:
-    uses: akyrey/roost/.github/workflows/release-app.yml@v0.1.5
+    uses: akyrey/roost/.github/workflows/release-app.yml@v0.1.6
     with:
-      roost-ref: v0.1.5
+      roost-ref: v0.1.6
       app-dir: apps/desktop
       product-name: Whimbrel
       binary-name: whimbrel
