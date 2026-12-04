@@ -4,6 +4,8 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-04
+
 ### Added
 
 - Duplicate an environment from the environments dialog: the copy keeps the variables, secret names and your overrides; secret values are set again

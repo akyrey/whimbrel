@@ -6680,7 +6680,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-auth"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "reqwest",
@@ -6698,7 +6698,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-core"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "proptest",
@@ -6715,7 +6715,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-engine"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "roost-keychain",
  "secrecy",
@@ -6737,7 +6737,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-format"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "proptest",
  "rstest",
@@ -6753,7 +6753,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-http"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "rcgen",
@@ -6774,7 +6774,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-interop"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -6787,7 +6787,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-mcp"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "rmcp",
  "roost-keychain",
@@ -6809,7 +6809,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-openapi"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "insta",
  "jsonschema",
@@ -6828,7 +6828,7 @@ dependencies = [
 
 [[package]]
 name = "wbl-store"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -6979,7 +6979,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "whimbrel"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "notify",
