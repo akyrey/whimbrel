@@ -73,7 +73,10 @@ test("save the edits as an example and send with it", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "Demo API" }).getByRole("button", { name: /Page 2/ }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "URL" })).toHaveValue("http://localhost/echo");
+  // The saved example stays picked, so the editor keeps showing its URL (D-H26).
+  await expect(page.getByRole("textbox", { name: "URL" })).toHaveValue(
+    "http://localhost/echo?page=2",
+  );
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByLabel("Request as sent")).toContainText("echo?page=2");
 });
