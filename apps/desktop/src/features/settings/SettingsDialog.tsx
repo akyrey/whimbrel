@@ -1,6 +1,7 @@
 import { Button, Modal, type ThemeSetting } from "@roost/ui";
 
 import { useLayout } from "../layout/layoutStore";
+import { useUpdates } from "../updates/updateStore";
 import { FONT_SIZES, useSettings } from "./settingsStore";
 
 const THEMES: [ThemeSetting, string][] = [
@@ -9,7 +10,31 @@ const THEMES: [ThemeSetting, string][] = [
   ["light", "Light"],
 ];
 
-/** Theme, editor font size, where the response goes and the default timeout (FR-9.1). */
+/** Whether to look for an update at startup, and a button to look now (FR-9.2). */
+function UpdateSettings() {
+  const checkUpdatesOnBoot = useSettings((s) => s.checkUpdatesOnBoot);
+  const change = useSettings((s) => s.change);
+  const busy = useUpdates((s) => s.status.kind === "checking" || s.status.kind === "installing");
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={checkUpdatesOnBoot}
+          onChange={(e) => {
+            change({ checkUpdatesOnBoot: e.target.checked });
+          }}
+        />
+        Check for updates on startup
+      </label>
+      <Button disabled={busy} onClick={() => void useUpdates.getState().check("manual")}>
+        Check for updates
+      </Button>
+    </div>
+  );
+}
+
+/** Theme, editor font size, where the response goes, the default timeout and updates (FR-9.1). */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { theme, fontSize, timeoutMs, change } = useSettings();
   const split = useLayout((s) => s.split);
@@ -22,6 +47,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <select
             aria-label="Theme"
             className="input"
+            // Focus inside the dialog, so Escape closes it.
+            autoFocus
             value={theme}
             onChange={(e) => {
               change({ theme: e.target.value as ThemeSetting });
@@ -81,6 +108,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           />
         </label>
         <p className="text-xs text-zinc-500">A request's own timeout wins over the default.</p>
+        <UpdateSettings />
       </div>
     </Modal>
   );

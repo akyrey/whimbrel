@@ -34,7 +34,9 @@ artifacts of the run (kept 14 days).
 
 Installed copies update from the latest published release (FR-9.2). The release workflow signs the
 updater bundles (the macOS `.app.tar.gz`, the AppImage, the deb and the rpm) and attaches a
-`latest.json` that points at them. Set these repository secrets once:
+`latest.json` that points at them. The app checks at startup unless "Check for updates on startup"
+is turned off in Settings; Settings and the palette also check on demand. Set these repository
+secrets once:
 
 | Secret | Value |
 |---|---|

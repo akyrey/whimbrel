@@ -11,9 +11,13 @@ import { useLayout } from "../layout/layoutStore";
 import { useRunner } from "../runner/runnerStore";
 import { DEFAULT_SETTINGS, useSettings } from "../settings/settingsStore";
 import { sendArgs, useTabs } from "../tabs/tabsStore";
+import { useUpdates } from "../updates/updateStore";
 import { useDialogs } from "./dialogsStore";
 
+const realCheck = useUpdates.getState().check;
+
 beforeEach(() => {
+  useUpdates.setState({ check: realCheck, status: { kind: "idle" } });
   useToasts.setState({ toasts: [] });
   localStorage.clear();
   installMockBackend();
@@ -66,6 +70,41 @@ it("settings change the theme, the editor font and the default timeout", async (
   useTabs.getState().newScratch();
   const tab = useTabs.getState().tabs[0];
   expect(tab && sendArgs(tab).settings?.timeoutMs).toBe(5000);
+});
+
+it("Escape closes the settings dialog", async () => {
+  render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+
+  await userEvent.keyboard("{Escape}");
+
+  expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+});
+
+it("settings check for updates on demand and can skip the check at startup", async () => {
+  const check = vi.fn(() => Promise.resolve());
+  useUpdates.setState({ check });
+  render(<App />);
+  expect(check).toHaveBeenCalledWith("startup");
+  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  const dialog = screen.getByRole("dialog", { name: "Settings" });
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Check for updates" }));
+  const onBoot = within(dialog).getByRole("checkbox", { name: "Check for updates on startup" });
+  expect(onBoot).toBeChecked();
+  await userEvent.click(onBoot);
+
+  expect(check).toHaveBeenCalledWith("manual");
+  expect(useSettings.getState().checkUpdatesOnBoot).toBe(false);
+  expect(JSON.parse(localStorage.getItem("whimbrel.settings") ?? "{}")).toMatchObject({
+    checkUpdatesOnBoot: false,
+  });
+  cleanup();
+  check.mockClear();
+  render(<App />);
+  await screen.findByRole("button", { name: "Settings" });
+  expect(check).not.toHaveBeenCalled();
 });
 
 it("the palette opens dialogs, runs collections and switches environments", async () => {

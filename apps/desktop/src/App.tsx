@@ -193,7 +193,7 @@ function paletteItems(actions: Record<ShortcutId, () => void>): PaletteItem[] {
 function useCollectionsLifecycle() {
   useEffect(() => {
     void (async () => {
-      void useUpdates.getState().check("startup");
+      if (useSettings.getState().checkUpdatesOnBoot) void useUpdates.getState().check("startup");
       const failed = await useCollections.getState().restore();
       if (failed.length > 0) toast.error(`Could not reopen: ${failed.join(", ")}`);
       await useTabs.getState().restore();

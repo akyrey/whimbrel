@@ -13,9 +13,16 @@ export type Settings = {
   fontSize: number;
   /** For requests without their own timeout; `null`: the engine's (30 s). */
   timeoutMs: number | null;
+  /** Look for an update when the app starts (FR-9.2). */
+  checkUpdatesOnBoot: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", fontSize: 13, timeoutMs: null };
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  fontSize: 13,
+  timeoutMs: null,
+  checkUpdatesOnBoot: true,
+};
 
 type SettingsState = Settings & { change: (patch: Partial<Settings>) => void };
 
@@ -24,7 +31,7 @@ export const useSettings = create<SettingsState>()((set, get) => ({
   ...loadJson<Partial<Settings>>(STORAGE_KEY, {}),
   change: (patch) => {
     set(patch);
-    const { theme, fontSize, timeoutMs } = get();
-    saveJson(STORAGE_KEY, { theme, fontSize, timeoutMs } satisfies Settings);
+    const { theme, fontSize, timeoutMs, checkUpdatesOnBoot } = get();
+    saveJson(STORAGE_KEY, { theme, fontSize, timeoutMs, checkUpdatesOnBoot } satisfies Settings);
   },
 }));
