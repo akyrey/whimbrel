@@ -45,9 +45,10 @@ value = "{{tenant}}"
 ```
 
 OAuth 2 (`type = "oauth2"`) takes `grant`, `token_url`, `client_id` and, as needed, `auth_url`,
-`device_url`, `client_secret`, `scope` and `redirect_uri` (authorization code only: the loopback
-URI registered with the server, such as `http://localhost:8080/callback`; absent, a random port on
-127.0.0.1 is used, D-H25).
+`device_url`, `client_secret`, `scope` and `redirect_uri` (authorization code only: the URI
+registered with the server, such as `http://localhost:8080/callback`, on a loopback address or a
+host name that resolves to one, such as `http://myapp.test:3000/callback` with `myapp.test` in
+`/etc/hosts`; absent, a random port on 127.0.0.1 is used, D-H25, D-H29).
 
 `_folder.toml` takes `[auth]` and `[[headers]]` the same way, for the requests under the
 folder. Headers apply from the collection inwards, then the request's own; a header at a deeper

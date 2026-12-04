@@ -194,8 +194,8 @@ impl Reader {
             return uri;
         }
         self.warn(format!(
-            "the OAuth 2 callback URL {uri} is not a loopback address; Whimbrel uses a random \
-             port on 127.0.0.1 instead, which the provider must accept"
+            "the OAuth 2 callback URL {uri} is not an http:// address on this computer; Whimbrel \
+             uses a random port on 127.0.0.1 instead, which the provider must accept"
         ));
         String::new()
     }

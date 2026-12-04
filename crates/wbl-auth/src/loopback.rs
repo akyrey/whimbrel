@@ -1,14 +1,15 @@
 //! The redirect target of the authorization code flow (RFC 8252 §7.3): a listener on a loopback
 //! address for one request, which carries the code (or the server's error) and the state. The
-//! port is random unless the configuration names the redirect URI registered with the server.
+//! port is random unless the configuration names the redirect URI registered with the server;
+//! its host is a loopback address or a name that resolves to one (an `/etc/hosts` entry).
 
 use std::collections::HashMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use wbl_core::auth::loopback_redirect;
+use wbl_core::auth::{RedirectHost, loopback_redirect};
 
 use crate::FlowError;
 
@@ -43,6 +44,40 @@ fn bind_failed(address: SocketAddr, error: std::io::Error) -> FlowError {
     ))
 }
 
+/// The loopback address among `resolved`, IPv4 first: browsers fall back to it.
+fn pick_loopback(resolved: &[SocketAddr]) -> Option<SocketAddr> {
+    let loopback = || resolved.iter().filter(|a| a.ip().is_loopback());
+    loopback()
+        .find(|a| a.is_ipv4())
+        .or_else(|| loopback().next())
+        .copied()
+}
+
+/// Where to listen for `host`: a name must resolve to this computer, since the browser goes
+/// wherever it points.
+async fn listen_address(host: RedirectHost, port: u16) -> Result<SocketAddr, FlowError> {
+    let name = match host {
+        RedirectHost::Loopback(ip) => return Ok(SocketAddr::new(ip, port)),
+        RedirectHost::Name(name) => name,
+    };
+    let resolved: Vec<SocketAddr> = tokio::net::lookup_host((name.as_str(), port))
+        .await
+        .map_err(|e| {
+            FlowError::Endpoint(format!(
+                "The redirect URI's host {name} cannot be resolved ({e}): map it to 127.0.0.1 \
+                 in /etc/hosts"
+            ))
+        })?
+        .collect();
+    pick_loopback(&resolved).ok_or_else(|| {
+        let addresses: Vec<IpAddr> = resolved.iter().map(SocketAddr::ip).collect();
+        FlowError::Endpoint(format!(
+            "The redirect URI's host {name} points at {addresses:?}, not at this computer: map \
+             it to 127.0.0.1 in /etc/hosts"
+        ))
+    })
+}
+
 impl Listener {
     /// Listens where `registered` points, or on a random port when it is empty.
     pub(crate) async fn bind(registered: &str) -> Result<Self, FlowError> {
@@ -52,7 +87,7 @@ impl Listener {
         }
         let target =
             loopback_redirect(registered).map_err(|e| FlowError::Endpoint(e.to_string()))?;
-        let address = SocketAddr::new(target.ip, target.port);
+        let address = listen_address(target.host, target.port).await?;
         let listener = TcpListener::bind(address)
             .await
             .map_err(|e| bind_failed(address, e))?;
@@ -184,6 +219,35 @@ mod tests {
 
         assert_eq!(uri, format!("http://localhost:{port}/oauth/cb"));
         assert!(longer.starts_with("HTTP/1.1 404"));
+        assert!(page.contains("Signed in"));
+        assert_eq!(waiting.await.unwrap().unwrap(), "c1");
+    }
+
+    #[test]
+    fn a_name_listens_on_its_loopback_address_ipv4_first() {
+        let public: SocketAddr = "93.184.216.34:80".parse().unwrap();
+        let v6: SocketAddr = "[::1]:80".parse().unwrap();
+        let v4: SocketAddr = "127.0.0.1:80".parse().unwrap();
+
+        assert_eq!(pick_loopback(&[public, v6, v4]), Some(v4));
+        assert_eq!(pick_loopback(&[public, v6]), Some(v6));
+        assert_eq!(pick_loopback(&[public]), None);
+    }
+
+    #[tokio::test]
+    async fn a_host_name_that_resolves_to_this_computer_is_listened_on() {
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        // "localhost." is a name like any other to the parser, and resolves to loopback.
+        let registered = format!("http://localhost.:{port}/cb");
+        let listener = Listener::bind(&registered).await.unwrap();
+        let waiting = tokio::spawn(async move { listener.wait("s1").await });
+
+        let page = visit(format!("http://127.0.0.1:{port}"), "/cb?code=c1&state=s1").await;
+
         assert!(page.contains("Signed in"));
         assert_eq!(waiting.await.unwrap().unwrap(), "c1");
     }

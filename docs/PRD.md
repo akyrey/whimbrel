@@ -114,7 +114,7 @@ collection.
 
 - FR-5.1 None, inherit (from folder/collection), Basic, Bearer, API key (header or query).
 - FR-5.2 OAuth 2.0: client credentials, authorization code with PKCE (system browser + loopback
-  redirect, on a random port or the registered `http://localhost:PORT/path`, D-H25), device
+  redirect, on a random port or the registered `http://HOST:PORT/path` where HOST is this computer, D-H25, D-H29), device
   authorization; tokens cached in the keychain and refreshed. Several named
   tokens can be kept per configuration; one is in use, and they can be renamed, switched and
   deleted (D-H21).

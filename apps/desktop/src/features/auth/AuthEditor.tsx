@@ -89,7 +89,7 @@ function OAuthFields({
         field(
           "redirectUri",
           "Redirect URI",
-          "a random 127.0.0.1 port, or http://localhost:PORT/path",
+          "a random 127.0.0.1 port, or http://HOST:PORT/path on this computer",
         )}
     </>
   );

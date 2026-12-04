@@ -9,7 +9,7 @@ use crate::interpolate::{Dynamic, ResolveError, Scope, interpolate};
 use crate::{Header, Request};
 
 mod redirect;
-pub use redirect::{LoopbackRedirect, RedirectError, loopback_redirect};
+pub use redirect::{LoopbackRedirect, RedirectError, RedirectHost, loopback_redirect};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -45,8 +45,9 @@ pub struct OAuth2Config {
     pub client_secret: String,
     /// Space separated.
     pub scope: String,
-    /// Authorization code grant only: the redirect URI registered with the server, a loopback
-    /// `http://` URL with a fixed port (`loopback_redirect`). Empty: a random port on 127.0.0.1.
+    /// Authorization code grant only: the redirect URI registered with the server, an `http://`
+    /// URL with a fixed port on a loopback address or a host name that resolves to one
+    /// (`loopback_redirect`). Empty: a random port on 127.0.0.1.
     #[serde(default)]
     pub redirect_uri: String,
 }

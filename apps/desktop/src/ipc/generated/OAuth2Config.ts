@@ -19,7 +19,8 @@ clientSecret: string,
  */
 scope: string, 
 /**
- * Authorization code grant only: the redirect URI registered with the server, a loopback
- * `http://` URL with a fixed port (`loopback_redirect`). Empty: a random port on 127.0.0.1.
+ * Authorization code grant only: the redirect URI registered with the server, an `http://`
+ * URL with a fixed port on a loopback address or a host name that resolves to one
+ * (`loopback_redirect`). Empty: a random port on 127.0.0.1.
  */
 redirectUri: string, };

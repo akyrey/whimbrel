@@ -1,12 +1,22 @@
 //! A redirect URI the user registered with the authorization server, when it is one Whimbrel
-//! can listen on: plain http on a loopback address (RFC 8252 §7.3), with a fixed port.
+//! can listen on: plain http with a fixed port, on a loopback address (RFC 8252 §7.3) or on a
+//! host name that the caller resolves and accepts only when it points at this computer.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+/// The host of a redirect: a loopback address, or a name still to be resolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RedirectHost {
+    Loopback(IpAddr),
+    /// Such as `myapp.test`, mapped to 127.0.0.1 in `/etc/hosts`. Resolving is I/O, so it is
+    /// left to the listener.
+    Name(String),
+}
 
 /// Where to listen for the authorization code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopbackRedirect {
-    pub ip: IpAddr,
+    pub host: RedirectHost,
     pub port: u16,
     /// Starts with `/`; the redirect's query, if any, is not part of it.
     pub path: String,
@@ -18,7 +28,7 @@ pub enum RedirectError {
     NotUrl(String),
     #[error("The redirect URI needs http:// (Whimbrel listens on this computer without TLS)")]
     NotHttp,
-    #[error("The redirect URI needs localhost, 127.0.0.1 or [::1] as its host")]
+    #[error("The redirect URI's address is not this computer: use 127.0.0.1, [::1] or a host name")]
     NotLoopback,
     #[error("The redirect URI needs a port other than 0")]
     NoPort,
@@ -38,15 +48,20 @@ impl RedirectError {
     }
 }
 
-fn loopback_ip(host: url::Host<&str>) -> Option<IpAddr> {
+fn redirect_host(host: url::Host<&str>) -> Option<RedirectHost> {
     match host {
         // A browser tries both addresses for "localhost" and falls back to IPv4 when IPv6 is
         // refused, so one listener on 127.0.0.1 is enough.
         url::Host::Domain(name) if name.eq_ignore_ascii_case("localhost") => {
-            Some(IpAddr::V4(Ipv4Addr::LOCALHOST))
+            Some(RedirectHost::Loopback(IpAddr::V4(Ipv4Addr::LOCALHOST)))
         }
-        url::Host::Ipv4(ip) if ip == Ipv4Addr::LOCALHOST => Some(IpAddr::V4(ip)),
-        url::Host::Ipv6(ip) if ip == Ipv6Addr::LOCALHOST => Some(IpAddr::V6(ip)),
+        url::Host::Domain(name) => Some(RedirectHost::Name(name.to_owned())),
+        url::Host::Ipv4(ip) if ip == Ipv4Addr::LOCALHOST => {
+            Some(RedirectHost::Loopback(IpAddr::V4(ip)))
+        }
+        url::Host::Ipv6(ip) if ip == Ipv6Addr::LOCALHOST => {
+            Some(RedirectHost::Loopback(IpAddr::V6(ip)))
+        }
         _ => None,
     }
 }
@@ -60,16 +75,16 @@ pub fn loopback_redirect(uri: &str) -> Result<LoopbackRedirect, RedirectError> {
     if url.fragment().is_some() {
         return Err(RedirectError::Fragment);
     }
-    let ip = url
+    let host = url
         .host()
-        .and_then(loopback_ip)
+        .and_then(redirect_host)
         .ok_or(RedirectError::NotLoopback)?;
     let port = url
         .port_or_known_default()
         .filter(|p| *p != 0)
         .ok_or(RedirectError::NoPort)?;
     Ok(LoopbackRedirect {
-        ip,
+        host,
         port,
         path: url.path().to_owned(),
     })
@@ -88,7 +103,7 @@ mod tests {
         assert_eq!(
             target,
             LoopbackRedirect {
-                ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
+                host: RedirectHost::Loopback(IpAddr::V4(Ipv4Addr::LOCALHOST)),
                 port: 8080,
                 path: "/oauth/cb".into(),
             }
@@ -101,10 +116,28 @@ mod tests {
         let v4 = loopback_redirect(" http://127.0.0.1/callback ").unwrap();
 
         assert_eq!(
-            (v6.ip, v6.port, v6.path.as_str()),
-            (IpAddr::V6(Ipv6Addr::LOCALHOST), 9000, "/")
+            (v6.host, v6.port, v6.path.as_str()),
+            (
+                RedirectHost::Loopback(IpAddr::V6(Ipv6Addr::LOCALHOST)),
+                9000,
+                "/"
+            )
         );
         assert_eq!((v4.port, v4.path.as_str()), (80, "/callback"));
+    }
+
+    #[test]
+    fn a_custom_host_name_is_kept_for_the_listener_to_resolve() {
+        let target = loopback_redirect("http://MyApp.test:3000/auth/callback").unwrap();
+
+        assert_eq!(
+            target,
+            LoopbackRedirect {
+                host: RedirectHost::Name("myapp.test".into()),
+                port: 3000,
+                path: "/auth/callback".into(),
+            }
+        );
     }
 
     #[test]
@@ -113,7 +146,7 @@ mod tests {
             ("not a url", "redirect_not_url"),
             ("https://localhost:8443/cb", "redirect_not_http"),
             ("https://oauth.pstmn.io/v1/callback", "redirect_not_http"),
-            ("http://example.com:8080/cb", "redirect_not_loopback"),
+            ("http://10.0.0.5:8080/cb", "redirect_not_loopback"),
             ("http://127.0.0.2:8080/cb", "redirect_not_loopback"),
             ("http://localhost:0/cb", "redirect_no_port"),
             ("http://localhost:8080/cb#x", "redirect_fragment"),
