@@ -9,6 +9,7 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 - Duplicate an environment from the environments dialog: the copy keeps the variables, secret names and your overrides; secret values are set again
 - Copy an OAuth 2 token from the tokens dialog
 - A variable's hover card stays open when the pointer moves onto it, with buttons to copy its value (secrets included) and to open where it is edited; a focused variable in the used row does the same with C and E
+- Collapse and expand each open collection by clicking its name; collapsed ones stay collapsed after a restart and open while filtering
 
 ### Fixed
 

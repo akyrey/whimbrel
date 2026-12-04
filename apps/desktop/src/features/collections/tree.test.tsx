@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../App";
-import { installMockBackend } from "../../test/mockBackend";
+import { DEMO_ROOT, installMockBackend } from "../../test/mockBackend";
+import { useEnvironments } from "../environments/environmentsStore";
 import { useTabs } from "../tabs/tabsStore";
 import { useCollections } from "./collectionsStore";
 
@@ -59,6 +60,38 @@ it("folders are renamed and requests move up and down", async () => {
   await waitFor(() => {
     expect(requestsIn(tree, /Auth flow/)).toEqual(["POSTGet a token", "GETMe"]);
   });
+});
+
+it("collapses and expands a collection, remembers it, and opens it while filtering", async () => {
+  useEnvironments.setState({ entries: {} });
+  const { unmount } = render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: "Open…" }));
+  const tree = await screen.findByRole("region", { name: "Demo API" });
+  const header = within(tree).getByRole("button", { name: "Demo API" });
+  expect(header).toHaveAttribute("aria-expanded", "true");
+
+  await userEvent.click(header);
+
+  expect(header).toHaveAttribute("aria-expanded", "false");
+  expect(within(tree).queryByRole("button", { name: /Ping/ })).toBeNull();
+  expect(within(tree).queryByRole("combobox", { name: "Environment" })).toBeNull();
+  await userEvent.type(screen.getByRole("searchbox", { name: "Filter requests" }), "ping");
+  expect(within(tree).getByRole("button", { name: /Ping/ })).toBeInTheDocument();
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Filter requests" }));
+  expect(within(tree).queryByRole("button", { name: /Ping/ })).toBeNull();
+
+  unmount();
+  useEnvironments.setState({ entries: {} });
+  render(<App />);
+  const again = await screen.findByRole("region", { name: "Demo API" });
+  const reopened = within(again).getByRole("button", { name: "Demo API" });
+  expect(reopened).toHaveAttribute("aria-expanded", "false");
+  // Requests of a collapsed collection still send with its environment.
+  await waitFor(() => {
+    expect(useEnvironments.getState().entries[DEMO_ROOT]?.length).toBeGreaterThan(0);
+  });
+  await userEvent.click(reopened);
+  expect(await within(again).findByRole("button", { name: /Ping/ })).toBeInTheDocument();
 });
 
 it("filters the tree by name, keeps the folders above matches, and Escape clears it", async () => {

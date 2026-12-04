@@ -27,6 +27,7 @@ import {
   moveNode,
   renameFolder,
 } from "./actions";
+import { useCollapsed } from "./collapsedStore";
 import { methodClass } from "./methodClass";
 import { useCollections } from "./collectionsStore";
 import { filterNodes } from "./filter";
@@ -276,9 +277,6 @@ function Nodes({ nodes, root, ui, depth }: { nodes: Node[]; root: string; ui: Ui
 function EnvironmentPicker({ root }: { root: string }) {
   const entries = useEnvironments((s) => s.entries[root] ?? NO_ENVIRONMENTS);
   const active = useEnvironments((s) => s.active[root] ?? null);
-  useEffect(() => {
-    void useEnvironments.getState().load(root);
-  }, [root]);
   return (
     <div className="flex items-center gap-1 px-2 pb-1">
       <select
@@ -327,18 +325,44 @@ function CollectionItem({ view, ui }: { view: CollectionView; ui: Ui }) {
     },
     { label: "Close collection", onSelect: () => void closeCollection(view.root) },
   ];
+  // Loaded here, not by the picker: a collapsed collection's requests still send with its
+  // active environment.
+  useEffect(() => {
+    void useEnvironments.getState().load(view.root);
+  }, [view.root]);
+  // While filtering, collapsed collections open too, so their matches show.
+  const collapsed = useCollapsed((s) => s.collapsed.includes(view.root));
+  const open = !collapsed || ui.filter !== "";
   return (
     <section aria-label={view.collection.name} className="py-1">
       <h2
-        className={`truncate px-2 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 ${hoverClass(ui.drag, { root: view.root, path: "" })}`}
+        className={`px-2 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 ${hoverClass(ui.drag, { root: view.root, path: "" })}`}
         title={view.root}
         {...dragProps(ui.drag, { root: view.root, path: "" }, "collection")}
         onContextMenu={(e) => {
           ui.menu(e, `Actions for ${view.collection.name}`, items);
         }}
       >
-        {view.collection.name}
+        <button
+          type="button"
+          aria-expanded={open}
+          className="flex w-full items-center gap-1 text-left uppercase hover:text-zinc-200"
+          onClick={() => {
+            useCollapsed.getState().toggle(view.root);
+          }}
+        >
+          <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+          <span className="truncate">{view.collection.name}</span>
+        </button>
       </h2>
+      {open && <CollectionBody view={view} shown={shown} ui={ui} />}
+    </section>
+  );
+}
+
+function CollectionBody({ view, shown, ui }: { view: CollectionView; shown: Node[]; ui: Ui }) {
+  return (
+    <>
       <EnvironmentPicker root={view.root} />
       {view.collection.children.length === 0 ? (
         <p className="px-2 text-xs text-zinc-500">Empty. Right-click the name to add a request.</p>
@@ -347,7 +371,7 @@ function CollectionItem({ view, ui }: { view: CollectionView; ui: Ui }) {
       ) : (
         <Nodes nodes={shown} root={view.root} ui={ui} depth={0} />
       )}
-    </section>
+    </>
   );
 }
 
