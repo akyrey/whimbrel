@@ -4,6 +4,12 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
+### Added
+
+- A Preview view renders HTML response bodies, such as a Laravel `dd()` dump, in a sandboxed frame that loads nothing from the network
+
 ## [0.9.0] - 2026-12-03
 
 ### Added
