@@ -4,6 +4,18 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-04
+
+### Added
+
+- Settings can turn off the update check at startup
+- An OAuth 2 redirect URI can use a host name that points at this computer, such as `http://myapp.test:3000/callback` with `myapp.test` in `/etc/hosts`
+
+### Fixed
+
+- Escape closes every dialog, settings included
+- macOS asks for keychain access once per launch instead of once per secret: all secrets now share one keychain item, and existing ones move into it the first time they are read
+
 ## [0.10.0] - 2026-12-04
 
 ### Added
