@@ -74,7 +74,8 @@ primary format.
 (collection id, environment, name). Git-ignored `.local/` overrides are allowed for
 non-secret per-user values. Resolved requests carry secret spans for redaction.
 **Consequences.** Cloning a collection on a new machine requires entering secrets once; the app
-lists missing ones. Same Linux keyring requirement as Dunlin (D-035).
+lists missing ones. Same Linux keyring requirement as Dunlin (D-035). The values share one
+keychain item (D-H28).
 
 ## D-H05 OpenAPI: one normalised model, parser library to be spiked (Proposed, 2026-11-18)
 
@@ -446,3 +447,32 @@ parent's globals.
 the webview still sends no requests of its own. A truncated body renders its start.
 **Verify** in the built app on each platform: WKWebView, WebView2 and WebKitGTK apply the CSP
 header from the custom scheme, and deliver the posted message to the opaque-origin frame.
+
+## D-H28 Secrets are kept in one keychain item (2026-12-04)
+
+**Context.** D-H04 kept one keychain item per secret, and the OAuth token cache adds an index and
+one item per token. macOS asks for access per item, so opening an environment or sending with
+OAuth asked four or more times in a row, and again after every dev rebuild.
+**Decision.** `wbl_engine::secrets::Vault` keeps every value in one item (service `whimbrel`,
+account `vault`), a JSON object from the D-H04 account (`collection:environment:name`) to the
+value. The keys and what the backend does with values do not change. An item from an older
+version is moved into the vault, and deleted, the first time its secret is read. The app reads
+the vault once per run and answers from memory; the MCP server reads it on every use, since the
+app may save a secret or sign in while it runs. Every write starts from the item as stored, so
+neither process drops the other's changes.
+**Consequences.** macOS asks once per run (never, after "Always Allow"). The app sees a value the
+MCP server saved (a secret capture, a refreshed token) when the app writes a secret, or after a
+restart. An unreadable vault is reported, not overwritten.
+
+## D-H29 A registered redirect URI can use a host name that points at this computer (2026-12-04)
+
+**Context.** D-H25 accepted only `localhost`, `127.0.0.1` and `[::1]` as the redirect's host, but
+some providers are registered with a development name such as `http://myapp.test:3000/callback`,
+mapped to 127.0.0.1 in `/etc/hosts`.
+**Decision.** `loopback_redirect` accepts any host name (`RedirectHost::Name`); `wbl-auth`
+resolves it before the browser opens and listens on its loopback address, IPv4 first. A name
+that does not resolve, or resolves only to other computers, is refused (`oauth_endpoint`) with
+the address it points at. The URI is still sent exactly as entered.
+**Consequences.** Still `http://` only: an `https://` callback, or a name on another computer,
+needs the embedded window D-H25 left for later. Postman imports keep a callback URL with any
+`http://` host; whether it points here is checked at sign-in.

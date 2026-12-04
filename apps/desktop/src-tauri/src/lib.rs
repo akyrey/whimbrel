@@ -76,7 +76,8 @@ pub fn run() -> Result<(), tauri::Error> {
             app.manage(state);
             let keychain = roost_keychain::KeychainSecretStore::open(secrets::SERVICE)
                 .map_err(|e| std::io::Error::other(e.0))?;
-            app.manage(secrets::Secrets::new(std::sync::Arc::new(keychain)));
+            let vault = secrets::Vault::cached(std::sync::Arc::new(keychain));
+            app.manage(secrets::Secrets::new(std::sync::Arc::new(vault)));
             let logs = app.path().app_log_dir()?;
             std::fs::create_dir_all(&logs)?;
             let guard = logging::init(&logs).map_err(|e| std::io::Error::other(e.to_string()))?;

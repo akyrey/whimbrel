@@ -1,5 +1,10 @@
 //! Secret values in the OS keychain (D-H04): one entry per collection, environment and name.
-//! Values go in (`set`) and are used by the backend; they never go back to the frontend.
+//! Values go in (`set`) and are used by the backend; they never go back to the frontend. In the
+//! keychain they are kept together in one item ([`Vault`], D-H28).
+
+mod vault;
+
+pub use vault::Vault;
 
 use std::sync::Arc;
 

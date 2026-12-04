@@ -48,7 +48,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, String> 
 pub async fn serve_stdio(folders: &[PathBuf]) -> Result<(), McpError> {
     let keychain = roost_keychain::KeychainSecretStore::open(SERVICE)
         .map_err(|e| McpError::Engine(wbl_engine::EngineError::new("keychain", e.0)))?;
-    let server = Server::new(folders, Secrets::new(Arc::new(keychain)))?;
+    // Uncached: the app may save a secret or a token while the server runs.
+    let vault = wbl_engine::secrets::Vault::uncached(Arc::new(keychain));
+    let server = Server::new(folders, Secrets::new(Arc::new(vault)))?;
     let running = server.serve(rmcp::transport::stdio()).await.map_err(|e| {
         McpError::InvalidArgument(format!("The client did not start a session: {e}"))
     })?;
