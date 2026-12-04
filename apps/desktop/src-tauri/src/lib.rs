@@ -11,6 +11,7 @@ pub mod ipc;
 pub mod logging;
 pub mod mcp;
 pub mod oauth;
+pub mod preview;
 pub mod registry;
 pub mod runner;
 pub mod runtime;
@@ -57,6 +58,9 @@ pub fn run() -> Result<(), tauri::Error> {
         .manage(runner::Runs::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::pending())
+        .register_uri_scheme_protocol(preview::PREVIEW_SCHEME, |_ctx, _request| {
+            preview::frame_response()
+        })
         .setup(|app| {
             let spill_dir = app.path().app_cache_dir()?.join("bodies");
             let data = app.path().app_data_dir()?;

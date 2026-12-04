@@ -11,7 +11,7 @@
  * `collection_changed`, as the watcher does.
  */
 import { emit } from "@tauri-apps/api/event";
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 
 import { applyAuth, authCommand, inheritHeaders, resetAuth } from "./mockAuth";
 import { checksFor, resetRuntime, runtimeCommand } from "./mockChecks";
@@ -520,6 +520,7 @@ async function mockRun(args: RunStartArgs, onStep: (r: StepResult) => void): Pro
 }
 
 export function installMockBackend(): void {
+  mockConvertFileSrc("macos");
   seed();
   seedEnvironments(DEMO_ROOT);
   resetHistory();

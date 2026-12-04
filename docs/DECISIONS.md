@@ -425,3 +425,24 @@ example asks first. "Apply to editor" is gone: picking does that.
 **Consequences.** A secret value can reach a committed file when the user says so; the dialog
 says it is written in plain text. Unsaved tabs remember the base request, not an example's
 unsaved edits.
+
+## D-H27 HTML bodies are rendered in a sandboxed frame from their own scheme (2026-12-04)
+
+**Context.** An HTML response, such as the page Laravel's `dd()` returns, was only shown as
+source. Rendering it needs its inline scripts (a `dd()` dump expands and collapses with them),
+but the app's CSP allows scripts only from `'self'`, and a `srcdoc`, `blob:` or `data:` frame
+inherits that policy. Loosening the app's own policy would let any response run in it.
+**Decision.** A "Preview" body view, first for `text/html` and `application/xhtml+xml`. It is an
+iframe with `sandbox="allow-scripts"` (no `allow-same-origin`, so its origin is opaque) loaded from
+`wbl-preview://localhost/frame` (`http://wbl-preview.localhost/frame` on Windows), a custom scheme
+registered in `src-tauri/src/preview.rs`. That page carries its own CSP: inline scripts, styles
+and `data:` resources, nothing from the network, no form posts. When it loads, the app posts it
+the body and it writes it into itself; the body never passes through Rust. The app's CSP gains
+only `frame-src` for that scheme, which also keeps a link clicked in the frame from navigating
+it to a site. Tauri treats an app-registered scheme as local, but its IPC also needs the
+per-run invoke key, which only the main frame is given, and a sandboxed frame cannot read the
+parent's globals.
+**Consequences.** Pages render without their external stylesheets, scripts, fonts and images:
+the webview still sends no requests of its own. A truncated body renders its start.
+**Verify** in the built app on each platform: WKWebView, WebView2 and WebKitGTK apply the CSP
+header from the custom scheme, and deliver the posted message to the opaque-origin frame.

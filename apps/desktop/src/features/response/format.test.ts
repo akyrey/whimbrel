@@ -5,6 +5,7 @@ import {
   formatSize,
   hexDump,
   imageSource,
+  isHtml,
   jsonTable,
   showBody,
   statusTone,
@@ -132,5 +133,19 @@ describe("cookies, sizes and statuses", () => {
     [503, "server"],
   ])("%d is %s", (status, tone) => {
     expect(statusTone(status)).toBe(tone);
+  });
+});
+
+describe("isHtml", () => {
+  it("is true for text/html and XHTML, whatever the parameters or case", () => {
+    expect(isHtml(body("<p>hi</p>", "text/html; charset=UTF-8"))).toBe(true);
+    expect(isHtml(body("<p>hi</p>", "Application/XHTML+XML"))).toBe(true);
+  });
+
+  it("is false for other types, binary bodies and empty bodies", () => {
+    expect(isHtml(body("<p>hi</p>", "text/plain"))).toBe(false);
+    expect(isHtml(body("<p>hi</p>", null))).toBe(false);
+    expect(isHtml(body(null, "text/html", 4, "PHA+"))).toBe(false);
+    expect(isHtml(body("", "text/html"))).toBe(false);
   });
 });

@@ -13,6 +13,9 @@ export function bigJson(bytes: number): string {
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+/** Like the page Laravel's `dd()` returns: markup with an inline script. */
+const HTML = '<pre class="sf-dump">array:1 [▶]</pre><script>Sfdump("sf-dump")</script>';
+
 function make(
   status: number,
   contentType: string,
@@ -43,7 +46,7 @@ function make(
   };
 }
 
-/** Routes added in Phase 4: `/users` (a JSON array), `/image`, `/binary`, `/huge` (10 MB of
+/** Routes added in Phase 4: `/users` (a JSON array), `/html`, `/image`, `/binary`, `/huge` (10 MB of
  * JSON), `/spilled` (only the start shown, the rest in a file). `null` for other URLs. */
 export function phase4Route(request: Request): Response | null {
   const url = request.url;
@@ -54,6 +57,9 @@ export function phase4Route(request: Request): Response | null {
       { text: '[{"id":1,"name":"ada"},{"id":2,"name":"grace","admin":true}]' },
       url,
     );
+  }
+  if (url.includes("/html")) {
+    return make(200, "text/html; charset=UTF-8", { text: HTML }, url);
   }
   if (url.includes("/image")) return make(200, "image/png", { base64: PNG, size: 70 }, url);
   if (url.includes("/binary"))

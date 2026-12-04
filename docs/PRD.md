@@ -86,7 +86,8 @@ collection.
 ### FR-3 Responses
 
 - FR-3.1 Status, time, size, headers, cookies, and timing breakdown where available.
-- FR-3.2 Body viewers: pretty JSON / XML / HTML source, raw, hex for binary, image preview.
+- FR-3.2 Body viewers: pretty JSON / XML / HTML source, raw, hex for binary, image preview,
+  and HTML rendered in a sandboxed frame (a Laravel `dd()` dump, an error page; D-H27).
 - FR-3.3 JSON arrays of objects can be shown in Dunlin's data grid.
 - FR-3.4 Server-Sent Events and `application/jsonl` streams are shown incrementally.
 - FR-3.5 Bodies larger than a configurable cap (default 10 MB) stream to a temp file; the viewer

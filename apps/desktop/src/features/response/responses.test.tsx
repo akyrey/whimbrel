@@ -1,5 +1,5 @@
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../App";
@@ -141,6 +141,24 @@ describe("response views", () => {
         .getByText(/"method": "GET"/)
         .closest("li"),
     ).toHaveAttribute("data-change", "removed");
+  });
+
+  it("renders an HTML body in a sandboxed frame, and keeps its source", async () => {
+    render(<App />);
+    const panel = await send("http://localhost/html");
+
+    expect(within(panel).getByRole("radio", { name: "Preview" })).toBeChecked();
+    const frame = within(panel).getByTitle("The response body, rendered");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(frame.getAttribute("src")).toMatch(/wbl-preview/);
+    const posted = vi.spyOn(frame as HTMLIFrameElement, "contentWindow", "get");
+    const postMessage = vi.fn();
+    posted.mockReturnValue({ postMessage } as unknown as Window);
+    fireEvent.load(frame);
+    expect(postMessage).toHaveBeenCalledWith(expect.stringContaining("sf-dump"), "*");
+
+    await userEvent.click(within(panel).getByRole("radio", { name: "Raw" }));
+    expect(await within(panel).findByLabelText("Response body")).toHaveTextContent("Sfdump");
   });
 
   it("previews images and shows binary bodies as hex", async () => {

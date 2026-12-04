@@ -2,15 +2,25 @@ import { Button, Skeleton, copyWithToast, toast } from "@roost/ui";
 import { Suspense, lazy, useMemo, useState } from "react";
 
 import { type Response, chooseSaveFile, responseSave, toAppError } from "../../ipc";
-import { PRETTY_LIMIT, formatSize, hexDump, imageSource, jsonTable, showBody } from "./format";
+import {
+  PRETTY_LIMIT,
+  formatSize,
+  hexDump,
+  imageSource,
+  isHtml,
+  jsonTable,
+  showBody,
+} from "./format";
+import { HtmlPreview } from "./HtmlPreview";
 import { JsonGrid } from "./JsonGrid";
 import { useJsonFilter } from "./jsonFilter";
 
 const ReadOnlyCode = lazy(async () => ({ default: (await import("@roost/editor")).ReadOnlyCode }));
 
-type View = "pretty" | "raw" | "table" | "hex" | "image";
+type View = "preview" | "pretty" | "raw" | "table" | "hex" | "image";
 
 const LABELS: Record<View, string> = {
+  preview: "Preview",
   pretty: "Pretty",
   raw: "Raw",
   table: "Table",
@@ -40,7 +50,7 @@ async function save(response: Response) {
 
 function views(response: Response, table: boolean, image: boolean): View[] {
   const shown = showBody(response.body);
-  const out: View[] = [];
+  const out: View[] = isHtml(response.body) ? ["preview"] : [];
   if (shown.kind === "code")
     out.push(...(shown.pretty ? (["pretty", "raw"] as const) : (["raw"] as const)));
   if (table) out.push("table");
@@ -184,6 +194,7 @@ export function BodyView({ response }: { response: Response }) {
           wrap={wrap}
         />
       )}
+      {current === "preview" && <HtmlPreview html={response.body.text ?? ""} />}
       {current === "table" && table && <JsonGrid table={table} />}
       {current === "image" && image && (
         <img src={image} alt="The response body" className="max-h-96 max-w-full object-contain" />

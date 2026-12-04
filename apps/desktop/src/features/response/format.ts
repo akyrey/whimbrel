@@ -82,6 +82,14 @@ export function imageSource(body: ResponseBody): string | null {
   return base64 === null ? null : `data:${type};base64,${base64}`;
 }
 
+const HTML_TYPE = /^(text\/html|application\/xhtml\+xml)$/;
+
+/** Whether the body is an HTML page that can be rendered (a Laravel `dd()`, an error page). */
+export function isHtml(body: ResponseBody): boolean {
+  const type = body.contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
+  return HTML_TYPE.test(type) && body.text !== null && body.text !== "";
+}
+
 export type JsonTable = { columns: string[]; rows: unknown[][] };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
