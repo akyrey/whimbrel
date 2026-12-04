@@ -1,7 +1,15 @@
 import { useContext } from "react";
 import { createPortal } from "react-dom";
 
-import { type VariableActions, actionsFor, copyVariable, editVariable, reachOf } from "./actions";
+import {
+  COPY_KEY,
+  EDIT_KEY,
+  type VariableActions,
+  actionsFor,
+  copyVariable,
+  editVariable,
+  reachOf,
+} from "./actions";
 import { explain } from "./completion";
 import { VariableTabContext, useVariables } from "./scope";
 
@@ -54,12 +62,14 @@ export function VariableCard({ name, rect, onEnter, onLeave, onDone }: Props) {
           {actions.copy !== null && variable !== undefined && (
             <CardButton
               label="Copy value"
+              shortcut={COPY_KEY}
               onClick={() => void copyVariable(tab, variable, actions.copy ?? "plain")}
             />
           )}
           {actions.edit !== null && (
             <CardButton
               label={actions.edit.label}
+              shortcut={EDIT_KEY}
               onClick={() => {
                 if (actions.edit) editVariable(tab, actions.edit.place);
                 onDone();
@@ -73,14 +83,25 @@ export function VariableCard({ name, rect, onEnter, onLeave, onDone }: Props) {
   );
 }
 
-function CardButton({ label, onClick }: { label: string; onClick: () => void }) {
+type CardButtonProps = {
+  label: string;
+  /** The key that does the same on a focused variable chip. */
+  shortcut: string;
+  onClick: () => void;
+};
+
+function CardButton({ label, shortcut, onClick }: CardButtonProps) {
   return (
     <button
       type="button"
-      className="rounded px-1.5 py-0.5 text-sky-300 hover:bg-zinc-800 hover:text-sky-200"
+      aria-label={label}
+      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-sky-300 hover:bg-zinc-800 hover:text-sky-200"
       onClick={onClick}
     >
       {label}
+      <kbd className="rounded border border-zinc-700 px-1 text-[10px] uppercase text-zinc-500">
+        {shortcut}
+      </kbd>
     </button>
   );
 }

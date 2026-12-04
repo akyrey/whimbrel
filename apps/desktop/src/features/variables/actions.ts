@@ -102,6 +102,29 @@ export async function copyVariable(tab: Tab, variable: ScopeVariable, kind: Copy
   }
 }
 
+/** Keys a focused variable answers to, shown on its card's buttons. */
+export const COPY_KEY = "c";
+export const EDIT_KEY = "e";
+
+/** Runs the action `key` stands for, if the variable offers it; returns whether it did. */
+export function runKey(
+  key: string,
+  tab: Tab,
+  variable: ScopeVariable | undefined,
+  actions: VariableActions,
+): boolean {
+  const pressed = key.toLowerCase();
+  if (pressed === COPY_KEY && actions.copy !== null && variable !== undefined) {
+    void copyVariable(tab, variable, actions.copy);
+    return true;
+  }
+  if (pressed === EDIT_KEY && actions.edit !== null) {
+    editVariable(tab, actions.edit.place);
+    return true;
+  }
+  return false;
+}
+
 /** Opens where the variable is edited: the environment editor, or the request's Variables tab. */
 export function editVariable(tab: Tab, place: EditPlace): void {
   const root = rootOf(tab);

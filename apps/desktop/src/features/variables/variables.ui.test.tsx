@@ -194,3 +194,27 @@ it("a secret's card has the backend copy its value", async () => {
   });
   expect(document.body).not.toHaveTextContent("sk-live-9999");
 });
+
+it("a focused variable copies with C and opens its editor with E", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await openWithUrl("local", "{{{{base}}/x");
+  const used = screen.getByRole("list", { name: "Variables used" });
+  await waitFor(() => {
+    expect(within(used).getByLabelText(/^base = /)).toBeInTheDocument();
+  });
+  within(used)
+    .getByLabelText(/^base = /)
+    .focus();
+  expect(await screen.findByRole("dialog", { name: "Variable base" })).toBeInTheDocument();
+
+  await userEvent.keyboard("c");
+  expect(writeText).toHaveBeenCalledWith("http://localhost");
+  await userEvent.keyboard("e");
+
+  const editor = await screen.findByRole("dialog", { name: "Environments" });
+  expect(within(editor).getByRole("button", { name: /Local/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});

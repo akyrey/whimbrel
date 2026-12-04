@@ -1,6 +1,9 @@
+import { useContext } from "react";
+
 import type { Tab } from "../tabs/model";
+import { COPY_KEY, EDIT_KEY, actionsFor, reachOf, runKey } from "./actions";
 import { describe, namesIn } from "./completion";
-import { useVariables } from "./scope";
+import { VariableTabContext, useVariables } from "./scope";
 import { useHoverCard } from "./useHoverCard";
 import { VariableCard } from "./VariableCard";
 
@@ -19,10 +22,11 @@ function textsOf(tab: Tab): string[] {
 }
 
 /** The variables the request uses; hovering one shows its value and where it comes from, with
- * buttons to copy it and to edit it. */
+ * buttons to copy it and to edit it; a focused one copies with C and edits with E. */
 export function UsedVariables({ tab }: { tab: Tab }) {
   const variables = useVariables();
   const { hovered, show, hide, hideSoon, keep } = useHoverCard();
+  const scopeTab = useContext(VariableTabContext);
   const names = [...new Set(textsOf(tab).flatMap(namesIn))];
   if (names.length === 0) return null;
   return (
@@ -42,6 +46,20 @@ export function UsedVariables({ tab }: { tab: Tab }) {
             }}
             onMouseLeave={hideSoon}
             onBlur={hideSoon}
+            aria-keyshortcuts={`${COPY_KEY} ${EDIT_KEY}`}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && hovered !== null) {
+                e.stopPropagation();
+                hide();
+                return;
+              }
+              if (scopeTab === null || e.metaKey || e.ctrlKey || e.altKey) return;
+              const variable = variables.find((v) => v.name === name);
+              const actions = actionsFor(variable, reachOf(scopeTab));
+              if (!runKey(e.key, scopeTab, variable, actions)) return;
+              e.preventDefault();
+              if (e.key.toLowerCase() === EDIT_KEY) hide();
+            }}
             className={`rounded px-1.5 py-0.5 font-mono ${known ? "bg-zinc-800 text-zinc-300" : "bg-rose-950 text-rose-300"}`}
           >
             {name}
