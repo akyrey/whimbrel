@@ -174,6 +174,32 @@ describe("variables and environments", () => {
     });
   });
 
+  it("duplicates an environment with its variables, but not its secret values", async () => {
+    await openPing();
+    await userEvent.click(screen.getByRole("button", { name: "Edit environments" }));
+    const editor = screen.getByRole("dialog", { name: "Environments" });
+    await userEvent.click(within(editor).getByRole("button", { name: /Production/ }));
+    await userEvent.type(await within(editor).findByLabelText("Value of apiKey"), "sk-live-9999");
+    await userEvent.click(within(editor).getByRole("button", { name: "Set" }));
+    expect(await within(editor).findByText("set")).toBeInTheDocument();
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Duplicate" }));
+    const naming = await screen.findByRole("dialog", { name: "Duplicate environment" });
+    expect(within(naming).getByRole("textbox", { name: "Name" })).toHaveValue("Production copy");
+    await userEvent.click(within(naming).getByRole("button", { name: "Duplicate" }));
+
+    const copy = await within(editor).findByRole("button", { name: /Production copy/ });
+    expect(copy).toHaveAttribute("aria-current", "true");
+    expect(await within(editor).findByRole("textbox", { name: "Environment name" })).toHaveValue(
+      "Production copy",
+    );
+    expect(within(editor).getByRole("checkbox", { name: /Protected/ })).toBeChecked();
+    expect(within(editor).getByDisplayValue("https://api.example.com")).toBeInTheDocument();
+    expect(within(editor).getByRole("textbox", { name: "Secret 1 name" })).toHaveValue("apiKey");
+    expect(within(editor).getByText("not set")).toBeInTheDocument();
+    expect(await screen.findByText(/set its secrets again/)).toBeInTheDocument();
+  });
+
   it("creates, edits and deletes an environment, and saves collection variables", async () => {
     await openPing();
     await userEvent.click(screen.getByRole("button", { name: "Edit environments" }));

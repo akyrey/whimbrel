@@ -3,6 +3,7 @@
 pub mod checks;
 pub mod collections;
 pub mod commands;
+pub mod copy;
 pub mod environments;
 pub mod error;
 pub mod history;
@@ -54,6 +55,7 @@ pub fn run() -> Result<(), tauri::Error> {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(collections::Collections::default())
         .manage(runner::Runs::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -96,6 +98,7 @@ pub fn run() -> Result<(), tauri::Error> {
             oauth::oauth_status,
             oauth::oauth_authorize,
             oauth::oauth_token_change,
+            copy::oauth_token_copy,
             commands::curl_import,
             history::history_list,
             history::history_get,
@@ -111,6 +114,7 @@ pub fn run() -> Result<(), tauri::Error> {
             environments::collection_variables_read,
             environments::secret_set,
             environments::secret_clear,
+            copy::secret_copy,
             collections::collection_open,
             collections::collection_create,
             collections::collection_close,

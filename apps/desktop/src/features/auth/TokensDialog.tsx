@@ -10,13 +10,15 @@ type Props = {
   nowMs: number;
   /** Applies a change; rejects (after telling the user) when it fails. */
   onChange: (change: TokenChange) => Promise<void>;
+  /** Has the backend put the token's value on the clipboard; tells the user either way. */
+  onCopy: (token: OAuthToken) => Promise<void>;
   onError: (message: string) => void;
   onClose: () => void;
 };
 
 type RowProps = Omit<Props, "tokens" | "onClose"> & { token: OAuthToken };
 
-function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
+function TokenRow({ token, nowMs, onChange, onCopy, onError }: RowProps) {
   const [name, setName] = useState(token.name);
 
   const commit = () => {
@@ -79,6 +81,9 @@ function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
         {token.active && <span className="text-xs font-medium text-sky-300">In use</span>}
         <TokenBadge token={token} nowMs={nowMs} />
       </div>
+      <Button aria-label={`Copy ${token.name}`} onClick={() => void onCopy(token)}>
+        Copy
+      </Button>
       <Button
         aria-label={`Delete ${token.name}`}
         onClick={() => void onChange({ type: "remove", id: token.id }).catch(() => undefined)}
@@ -90,7 +95,7 @@ function TokenRow({ token, nowMs, onChange, onError }: RowProps) {
 }
 
 /** The tokens kept for one OAuth 2 configuration: pick the one in use, rename, delete. */
-export function TokensDialog({ tokens, nowMs, onChange, onError, onClose }: Props) {
+export function TokensDialog({ tokens, nowMs, onChange, onCopy, onError, onClose }: Props) {
   return (
     <Modal
       title="OAuth 2 tokens"
@@ -107,6 +112,7 @@ export function TokensDialog({ tokens, nowMs, onChange, onError, onClose }: Prop
               token={token}
               nowMs={nowMs}
               onChange={onChange}
+              onCopy={onCopy}
               onError={onError}
             />
           ))}

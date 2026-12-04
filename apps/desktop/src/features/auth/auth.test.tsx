@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 
 import { App } from "../../App";
 import { installMockBackend } from "../../test/mockBackend";
+import { backendCopied } from "../../test/mockClipboard";
 import { useCollections } from "../collections/collectionsStore";
 import { useEnvironments } from "../environments/environmentsStore";
 import { useTabs } from "../tabs/tabsStore";
@@ -173,6 +174,48 @@ describe("auth", () => {
     });
     await userEvent.click(within(again).getByRole("button", { name: "Close" }));
     expect(panel()).toHaveTextContent("No token in use");
+  });
+
+  it("copies a kept token through the backend, without the value reaching the page", async () => {
+    const tree = await openPing();
+    await collectionAuth(tree, async (dialog) => {
+      await userEvent.selectOptions(
+        within(dialog).getByRole("combobox", { name: "Auth type" }),
+        "oauth2",
+      );
+    });
+    await userEvent.click(screen.getByText("Auth"));
+    const panel = await screen.findByRole("group", { name: "OAuth 2 token" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Get token" }));
+    await userEvent.click(await within(panel).findByRole("button", { name: "Manage tokens (1)" }));
+    const dialog = await screen.findByRole("dialog", { name: "OAuth 2 tokens" });
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy Token 1" }));
+
+    await waitFor(() => {
+      expect(backendCopied()).toBe("access-1");
+    });
+    expect(await screen.findByText("Copied Token 1")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("access-1");
+  });
+
+  it("shows the tokens of the environment picked while the Auth tab is open", async () => {
+    const tree = await openPing();
+    await collectionAuth(tree, async (dialog) => {
+      await userEvent.selectOptions(
+        within(dialog).getByRole("combobox", { name: "Auth type" }),
+        "oauth2",
+      );
+    });
+    await userEvent.click(screen.getByText("Auth"));
+    const panel = await screen.findByRole("group", { name: "OAuth 2 token" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Get token" }));
+    await within(panel).findByRole("button", { name: "Manage tokens (1)" });
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Environment" }), "Local");
+
+    expect(await within(panel).findByRole("button", { name: "Get token" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: /Manage tokens/ })).toBeNull();
   });
 
   it("refuses an empty token name when renaming", async () => {

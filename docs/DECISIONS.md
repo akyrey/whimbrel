@@ -476,3 +476,20 @@ the address it points at. The URI is still sent exactly as entered.
 **Consequences.** Still `http://` only: an `https://` callback, or a name on another computer,
 needs the embedded window D-H25 left for later. Postman imports keep a callback URL with any
 `http://` host; whether it points here is checked at sign-in.
+
+## D-H30 Secrets and OAuth tokens are copied by the backend (2026-12-04)
+
+**Context.** Users want to copy an OAuth 2 token (to paste it into another tool) and a
+variable's value from its hover card. D-H12 and D-H21 keep secret values and tokens out of the
+webview, and `navigator.clipboard` would need the value there first.
+**Decision.** `oauth_token_copy` (any kept token, by id) and `secret_copy` (an environment's
+secret) read the value in Rust and write it to the system clipboard with
+`tauri-plugin-clipboard-manager`, used only from Rust, so the webview is given no clipboard
+permission. Plain variable values, which the frontend already has, are copied with
+`navigator.clipboard`. A variable's hover card stays open while the pointer moves onto it, and
+offers "Copy value" and a button that opens where the variable is edited (the environment
+editor on the active environment or the collection variables, or the request's Variables tab).
+Duplicating an environment copies its variables, secret names and the user's overrides; secret
+values stay with the original and are set again.
+**Consequences.** A copied secret is on the system clipboard, where other apps can read it:
+that is what the user asked for. The MCP server has no copy command.

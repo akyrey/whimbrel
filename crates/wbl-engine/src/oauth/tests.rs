@@ -236,3 +236,20 @@ async fn a_request_without_oauth_has_no_tokens() {
     );
     assert_eq!(error.code, "invalid_argument");
 }
+
+#[tokio::test]
+async fn a_kept_token_value_is_read_by_id_for_the_clipboard() {
+    let f = fixture();
+    let (base, _) = server().await;
+    let context = context(&f, &base);
+    let first = sign_in(&f, &context, Some("First")).await.tokens[0]
+        .id
+        .clone();
+    sign_in(&f, &context, Some("Second")).await;
+
+    let value = access_token(&f.secrets, &context, &first).unwrap();
+    let missing = access_token(&f.secrets, &context, "nope").unwrap_err();
+
+    assert_eq!(value, "access-1", "any kept token, not only the one in use");
+    assert_eq!(missing.code, "not_found");
+}

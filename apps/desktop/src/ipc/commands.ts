@@ -98,6 +98,10 @@ export const oauthTokenChange = (
   change: TokenChange,
 ): Promise<OAuthStatus> => callWith("oauth_token_change", args, { change });
 
+/** The backend writes the kept token's value to the system clipboard; it never comes here. */
+export const oauthTokenCopy = (args: RequestSendArgs, id: string): Promise<null> =>
+  callWith("oauth_token_copy", args, { id });
+
 /** A folder's auth (`path`), or the collection's (`path` empty). */
 export const nodeAuthRead = (root: string, path: string): Promise<Auth> =>
   call("node_auth_read", { root, path });
@@ -183,6 +187,10 @@ export const secretSet = (
 
 export const secretClear = (root: string, environment: string, name: string): Promise<null> =>
   call("secret_clear", { root, environment, name });
+
+/** The backend writes the secret's value to the system clipboard; it never comes here. */
+export const secretCopy = (root: string, environment: string, name: string): Promise<null> =>
+  call("secret_copy", { root, environment, name });
 
 /** Stops the tab's request; `false` when it had already finished. */
 export const requestCancel = (requestId: string): Promise<boolean> =>

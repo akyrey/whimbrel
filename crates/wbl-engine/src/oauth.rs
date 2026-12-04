@@ -130,6 +130,19 @@ pub fn change(
     status(secrets, context)
 }
 
+/// The access token of one kept token, as stored (not refreshed). Only for the app to put on
+/// the clipboard itself: the value never goes to the frontend (D-H30).
+pub fn access_token(
+    secrets: &Secrets,
+    context: &AuthContext,
+    id: &str,
+) -> Result<String, EngineError> {
+    require_tokens(secrets, context)?
+        .get(id)?
+        .map(|token| token.access_token)
+        .ok_or_else(|| EngineError::new("not_found", "That token is no longer kept"))
+}
+
 /// Gets a token by the configuration's grant and keeps it under `name` (a default when `None`)
 /// as the one in use. `open_browser` shows the authorization page; `on_device` shows the
 /// device code while polling.

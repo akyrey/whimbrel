@@ -39,6 +39,14 @@ const draftOf = (view: EnvironmentView): Draft => ({
   local: toRows(view.local),
 });
 
+/** Creates a copy of the environment as saved: its variables, secret names and your overrides.
+ * Secret values stay in the keychain under the original; the copy's are set again. */
+async function duplicate(root: string, view: EnvironmentView, name: string): Promise<string> {
+  const id = await environmentCreate(root, { ...view.environment, name });
+  await variablesSave(root, id, view.local);
+  return id;
+}
+
 async function attempt(what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
@@ -83,14 +91,17 @@ function EnvironmentForm({
   root,
   id,
   onDeleted,
+  onDuplicated,
 }: {
   root: string;
   id: string;
   onDeleted: () => void;
+  onDuplicated: (id: string) => void;
 }) {
   const [view, setView] = useState<EnvironmentView | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [naming, setNaming] = useState(false);
   const reload = useCallback(async () => {
     const read = await environmentRead(root, id);
     setView(read);
@@ -179,6 +190,13 @@ function EnvironmentForm({
           Save
         </Button>
         <Button
+          onClick={() => {
+            setNaming(true);
+          }}
+        >
+          Duplicate
+        </Button>
+        <Button
           variant="danger"
           onClick={() => {
             setConfirmDelete(true);
@@ -187,6 +205,30 @@ function EnvironmentForm({
           Delete
         </Button>
       </div>
+      {naming && (
+        <NameDialog
+          title="Duplicate environment"
+          label="Name"
+          initial={`${view.environment.name} copy`}
+          confirmLabel="Duplicate"
+          onCancel={() => {
+            setNaming(false);
+          }}
+          onSubmit={(name) => {
+            setNaming(false);
+            void attempt("duplicate the environment", async () => {
+              const copy = await duplicate(root, view, name);
+              await useEnvironments.getState().load(root);
+              onDuplicated(copy);
+              toast.success(
+                view.environment.secrets.length > 0
+                  ? "Duplicated; set its secrets again"
+                  : "Duplicated",
+              );
+            });
+          }}
+        />
+      )}
       {confirmDelete && (
         <ConfirmDialog
           title="Delete environment?"
@@ -209,12 +251,21 @@ function EnvironmentForm({
   );
 }
 
+type EditorProps = {
+  root: string;
+  /** What to show first; absent: the environment in use. */
+  initial?: Selected;
+  onClose: () => void;
+};
+
 /** Environments, secrets and variables of one collection (Phase 3, task 3.6). */
-export function EnvironmentEditor({ root, onClose }: { root: string; onClose: () => void }) {
+export function EnvironmentEditor({ root, initial, onClose }: EditorProps) {
   const entries = useEnvironments((s) => s.entries[root] ?? NO_ENVIRONMENTS);
   // Opens on the environment in use, so its values are the ones shown first.
   const activeId = useEnvironments((s) => s.active[root]);
-  const [selected, setSelected] = useState<Selected>(activeId ?? entries[0]?.id ?? null);
+  const [selected, setSelected] = useState<Selected>(
+    initial !== undefined ? initial : (activeId ?? entries[0]?.id ?? null),
+  );
   const [naming, setNaming] = useState(false);
 
   const create = (name: string) =>
@@ -288,6 +339,7 @@ export function EnvironmentEditor({ root, onClose }: { root: string; onClose: ()
               onDeleted={() => {
                 setSelected(null);
               }}
+              onDuplicated={setSelected}
             />
           )}
         </div>

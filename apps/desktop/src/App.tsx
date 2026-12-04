@@ -37,7 +37,11 @@ import { syncSpecs, useSpecs } from "./features/openapi/specsStore";
 import { useEnvironments } from "./features/environments/environmentsStore";
 import { HistoryPanel } from "./features/history/HistoryPanel";
 import { UsedVariables } from "./features/variables/UsedVariables";
-import { VariablesContext, useScopeVariables } from "./features/variables/scope";
+import {
+  VariableTabContext,
+  VariablesContext,
+  useScopeVariables,
+} from "./features/variables/scope";
 import { RunnerDialog } from "./features/runner/RunnerDialog";
 import { ExamplesBar } from "./features/examples/ExamplesBar";
 import { AppDialogs } from "./features/shell/AppDialogs";
@@ -236,31 +240,33 @@ function RequestView({ tab }: { tab: Tab }) {
   const size = `${String(share * 100)}%`;
   return (
     <VariablesContext.Provider value={variables}>
-      <div ref={split} className={`flex min-h-0 flex-1 ${beside ? "flex-row" : "flex-col"}`}>
-        <section
-          aria-label="Request"
-          className="flex min-h-0 min-w-0 flex-col gap-3 p-4"
-          style={beside ? { width: size } : { height: size }}
-        >
-          <ConflictBar tab={tab} />
-          <RequestBar tab={tab} />
-          <UsedVariables tab={tab} />
-          <ExamplesBar tab={tab} />
-          <RequestSections tab={tab} />
-        </section>
-        <SplitResizer
-          container={split}
-          split={placement}
-          share={share}
-          onResize={useLayout.getState().resizeRequest}
-        />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <PanelBoundary name="Response">
-            <SchemaCheck tab={tab} />
-            <ResponsePanel status={tab.status} previous={tab.previous} />
-          </PanelBoundary>
+      <VariableTabContext.Provider value={tab}>
+        <div ref={split} className={`flex min-h-0 flex-1 ${beside ? "flex-row" : "flex-col"}`}>
+          <section
+            aria-label="Request"
+            className="flex min-h-0 min-w-0 flex-col gap-3 p-4"
+            style={beside ? { width: size } : { height: size }}
+          >
+            <ConflictBar tab={tab} />
+            <RequestBar tab={tab} />
+            <UsedVariables tab={tab} />
+            <ExamplesBar tab={tab} />
+            <RequestSections tab={tab} />
+          </section>
+          <SplitResizer
+            container={split}
+            split={placement}
+            share={share}
+            onResize={useLayout.getState().resizeRequest}
+          />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <PanelBoundary name="Response">
+              <SchemaCheck tab={tab} />
+              <ResponsePanel status={tab.status} previous={tab.previous} />
+            </PanelBoundary>
+          </div>
         </div>
-      </div>
+      </VariableTabContext.Provider>
     </VariablesContext.Provider>
   );
 }

@@ -2,6 +2,7 @@
  * Auth for the mocked backend (see mockBackend.ts), following src-tauri/src/auth_apply.rs and
  * oauth.rs: folder and collection auth and headers, inheritance, OAuth 2 tokens in memory.
  */
+import { backendCopy } from "./mockClipboard";
 import type {
   AppError,
   Auth,
@@ -64,8 +65,11 @@ export function effectiveAuth(args: RequestSendArgs): Auth {
   return chain.find((a) => a.type !== "inherit") ?? { type: "none" };
 }
 
+/** The backend keys tokens by the configuration with its variables resolved, so environments
+ * that set its URLs or client differently keep different tokens; the environment stands for
+ * that here. */
 const tokenKey = (args: RequestSendArgs) =>
-  JSON.stringify([args.root ?? null, effectiveAuth(args)]);
+  JSON.stringify([args.root ?? null, args.environment ?? null, effectiveAuth(args)]);
 
 /** The request with its auth applied (masked for showing), or `oauth_required`. */
 export function applyAuth(
@@ -201,6 +205,13 @@ export function authCommand(command: string, args: Args, extra: Args): Promise<u
       return Promise.resolve(authorize(send, (extra.name as string | null | undefined) ?? null));
     case "oauth_token_change":
       return Promise.resolve(change(send, extra.change as TokenChange));
+    case "oauth_token_copy": {
+      const token = kitOf(send).tokens.find((t) => t.id === extra.id);
+      if (!token)
+        return Promise.reject({ code: "not_found", message: "That token is no longer kept" });
+      backendCopy(token.access);
+      return Promise.resolve(null);
+    }
     default:
       return null;
   }

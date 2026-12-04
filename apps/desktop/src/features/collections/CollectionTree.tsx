@@ -5,7 +5,7 @@ import type { CollectionView, Node } from "../../ipc";
 import { AuthDialog } from "../auth/AuthDialog";
 import { TlsDialog } from "../auth/TlsDialog";
 import { HeadersDialog } from "../headers/HeadersDialog";
-import { EnvironmentEditor } from "../environments/EnvironmentEditor";
+import { useEnvironmentEditor } from "../environments/environmentEditorStore";
 import {
   NO_ENVIRONMENTS,
   environmentPickerId,
@@ -276,7 +276,6 @@ function Nodes({ nodes, root, ui, depth }: { nodes: Node[]; root: string; ui: Ui
 function EnvironmentPicker({ root }: { root: string }) {
   const entries = useEnvironments((s) => s.entries[root] ?? NO_ENVIRONMENTS);
   const active = useEnvironments((s) => s.active[root] ?? null);
-  const [editing, setEditing] = useState(false);
   useEffect(() => {
     void useEnvironments.getState().load(root);
   }, [root]);
@@ -307,19 +306,11 @@ function EnvironmentPicker({ root }: { root: string }) {
         title="Environments, secrets and variables"
         className="px-1 text-xs text-zinc-400 hover:text-zinc-100"
         onClick={() => {
-          setEditing(true);
+          useEnvironmentEditor.getState().open({ root });
         }}
       >
         ⚙
       </button>
-      {editing && (
-        <EnvironmentEditor
-          root={root}
-          onClose={() => {
-            setEditing(false);
-          }}
-        />
-      )}
     </div>
   );
 }

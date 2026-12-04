@@ -5,6 +5,7 @@
  * that holds a secret value is refused.
  */
 import { runtimeScope } from "./mockChecks";
+import { backendCopy } from "./mockClipboard";
 import type {
   ScopeVariable,
   AppError,
@@ -145,6 +146,12 @@ export function environmentCommand(command: string, a: Args): Promise<unknown> |
       if (!env?.environment.secrets.some((s) => s.name === a.name))
         return fail("not_found", "No such secret");
       secrets.set(account(a.root, a.environment as string, a.name as string), a.value as string);
+      return Promise.resolve(null);
+    }
+    case "secret_copy": {
+      const value = secrets.get(account(a.root, a.environment as string, a.name as string));
+      if (value === undefined) return fail("not_found", `${String(a.name)} has no value set`);
+      backendCopy(value);
       return Promise.resolve(null);
     }
     case "secret_clear":

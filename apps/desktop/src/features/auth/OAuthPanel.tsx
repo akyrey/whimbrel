@@ -4,15 +4,18 @@ import { useEffect, useState } from "react";
 import {
   type DeviceCode,
   type OAuthStatus,
+  type OAuthToken,
   type TokenChange,
   oauthAuthorize,
   oauthStatus,
   oauthTokenChange,
+  oauthTokenCopy,
   requestCancel,
   toAppError,
 } from "../../ipc";
+import { useEnvironments } from "../environments/environmentsStore";
 import type { Tab } from "../tabs/model";
-import { sendArgs } from "../tabs/tabsStore";
+import { rootOf, sendArgs } from "../tabs/tabsStore";
 import { useAuthVersion } from "./authVersion";
 import { TokenBadge } from "./TokenBadge";
 import { useNow } from "./useNow";
@@ -30,6 +33,11 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
   const [newName, setNewName] = useState("");
   const [managing, setManaging] = useState(false);
   const inherited = useAuthVersion((s) => s.version);
+  // `sendArgs` reads the environment without subscribing: these re-render the panel when another
+  // environment is picked or one's values change, so the tokens shown are its own.
+  const root = rootOf(tab);
+  const environment = useEnvironments((s) => (root === undefined ? null : s.active[root]));
+  const variables = useEnvironments((s) => s.revision);
   const nowMs = useNow();
   const args = sendArgs(tab);
   const key = JSON.stringify([args.root, args.path, args.auth, args.environment]);
@@ -49,7 +57,7 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
     };
     // The arguments are read through `key`, which changes with them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, version, inherited]);
+  }, [key, version, inherited, environment, variables]);
 
   if (!status?.configured) return null;
 
@@ -63,6 +71,15 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
       toast.error(`Could not change the token: ${toAppError(caught).message}`);
       setVersion((v) => v + 1);
       throw caught;
+    }
+  };
+
+  const copy = async (token: OAuthToken) => {
+    try {
+      await oauthTokenCopy(args, token.id);
+      toast.success(`Copied ${token.name}`);
+    } catch (caught) {
+      toast.error(`Could not copy the token: ${toAppError(caught).message}`);
     }
   };
 
@@ -159,6 +176,7 @@ export function OAuthPanel({ tab }: { tab: Tab }) {
           tokens={status.tokens}
           nowMs={nowMs}
           onChange={change}
+          onCopy={copy}
           onError={(message) => {
             toast.error(message);
           }}

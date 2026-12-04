@@ -10,6 +10,9 @@ export const VariablesContext = createContext<ScopeVariable[]>([]);
 
 export const useVariables = (): ScopeVariable[] => useContext(VariablesContext);
 
+/** The tab whose variables these are, for the hover card's actions; `null` outside a request. */
+export const VariableTabContext = createContext<Tab | null>(null);
+
 /** Fetches the variables for `tab`; failures leave the list empty (hints only). */
 export function useScopeVariables(tab: Tab): ScopeVariable[] {
   const args = sendArgs(tab);

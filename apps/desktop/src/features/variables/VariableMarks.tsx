@@ -1,8 +1,9 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import { explain, tokensIn } from "./completion";
 import { useVariables } from "./scope";
-import { type Hovered, VariableTooltip } from "./VariableTooltip";
+import { useHoverCard } from "./useHoverCard";
+import { type Hovered, VariableCard } from "./VariableCard";
 
 /** Gives `box` the input's font, padding and border width, so the marks line up with its text. */
 function mirror(box: HTMLElement, input: HTMLInputElement): void {
@@ -25,7 +26,7 @@ function hit(marks: HTMLElement[], x: number, y: number): Hovered | null {
 }
 
 /** Highlights the `{{variables}}` in a single-line input and explains the one under the
- * pointer. Drawn over the input without taking its clicks; follows its horizontal scroll. */
+ * pointer in a card the pointer can move onto. Drawn over the input without taking its clicks; follows its horizontal scroll. */
 export function VariableMarks({
   text,
   input,
@@ -36,7 +37,7 @@ export function VariableMarks({
   const variables = useVariables();
   const box = useRef<HTMLSpanElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
-  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const { hovered, show, hide, hideSoon, keep } = useHoverCard();
 
   // Layout, not state: the overlay copies the input's box and follows its scroll directly.
   useLayoutEffect(() => {
@@ -58,29 +59,28 @@ export function VariableMarks({
     const point = (e: MouseEvent) => {
       follow();
       const marks = layer.current ? [...layer.current.querySelectorAll<HTMLElement>("mark")] : [];
-      setHovered(hit(marks, e.clientX, e.clientY));
-    };
-    const leave = () => {
-      setHovered(null);
+      const found = hit(marks, e.clientX, e.clientY);
+      if (found) show(found);
+      else hideSoon();
     };
     const following = ["scroll", "keyup", "mouseup", "focus", "blur"] as const;
     following.forEach((type) => {
       el.addEventListener(type, follow);
     });
     el.addEventListener("mousemove", point);
-    el.addEventListener("mouseleave", leave);
-    el.addEventListener("input", leave);
+    el.addEventListener("mouseleave", hideSoon);
+    el.addEventListener("input", hide);
     return () => {
       following.forEach((type) => {
         el.removeEventListener(type, follow);
       });
       el.removeEventListener("mousemove", point);
-      el.removeEventListener("mouseleave", leave);
-      el.removeEventListener("input", leave);
+      el.removeEventListener("mouseleave", hideSoon);
+      el.removeEventListener("input", hide);
     };
     // `follow` reads only refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input]);
+  }, [input, show, hide, hideSoon]);
 
   const tokens = tokensIn(text);
   const parts = tokens.flatMap((t, i) => {
@@ -112,7 +112,7 @@ export function VariableMarks({
           {rest}
         </span>
       </span>
-      {hovered && <VariableTooltip {...hovered} />}
+      {hovered && <VariableCard {...hovered} onEnter={keep} onLeave={hideSoon} onDone={hide} />}
     </>
   );
 }

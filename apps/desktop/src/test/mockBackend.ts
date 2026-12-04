@@ -14,6 +14,7 @@ import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 
 import { applyAuth, authCommand, inheritHeaders, resetAuth } from "./mockAuth";
+import { resetBackendClipboard } from "./mockClipboard";
 import { checksFor, resetRuntime, runtimeCommand } from "./mockChecks";
 import { resetSpecs, specCommand } from "./mockSpecs";
 import { phase4Command, phase4Route, recordHistory, resetHistory } from "./mockExtras";
@@ -527,6 +528,7 @@ export function installMockBackend(): void {
   resetAuth();
   resetSpecs();
   resetRuntime();
+  resetBackendClipboard();
   mockIPC(
     (command, payload) => {
       const args = (payload as { args?: Args } | undefined)?.args ?? ({} as Args);
