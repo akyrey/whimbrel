@@ -4,6 +4,8 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-17
+
 ### Added
 
 - Vim keys in the body editor, off by default: Settings → Editor keys. A mode line shows the mode, `:w` saves, and ⌘ shortcuts keep working
