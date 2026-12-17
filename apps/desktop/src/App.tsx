@@ -57,6 +57,7 @@ import { type Tab, neighbourId } from "./features/tabs/model";
 import { TabStrip } from "./features/tabs/TabStrip";
 import { SecretSaveDialog } from "./features/tabs/SecretSaveDialog";
 import { saveTab } from "./features/tabs/saveTab";
+import { useOpenTabsList } from "./features/tabs/openTabsListStore";
 import { useActiveTab, useTabs } from "./features/tabs/tabsStore";
 
 type Overlay = "palette" | "shortcuts" | null;
@@ -157,6 +158,9 @@ function useShortcutActions(setOverlay: (overlay: Overlay) => void) {
         stepTab(-1);
       },
       duplicate: duplicateActive,
+      "open-tabs": () => {
+        useOpenTabsList.getState().toggle();
+      },
       beautify: () => {
         const tab = activeTab();
         if (tab) beautifyBody(tab);
@@ -185,6 +189,7 @@ function paletteItems(actions: Record<ShortcutId, () => void>): PaletteItem[] {
     item("next-tab", "Next tab"),
     item("previous-tab", "Previous tab"),
     item("duplicate", "Duplicate the request"),
+    item("open-tabs", "Find an open tab"),
     item("beautify", "Beautify the JSON body"),
     item("filter-tree", "Filter the requests"),
     item("toggle-response", "Put the response beside or below"),

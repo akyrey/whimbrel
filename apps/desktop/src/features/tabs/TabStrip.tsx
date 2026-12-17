@@ -1,10 +1,11 @@
-import { ConfirmDialog } from "@roost/ui";
+import { ConfirmDialog, OpenTabsList } from "@roost/ui";
 import { type MouseEvent, type WheelEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { methodClass } from "../collections/methodClass";
 import { useSpecs } from "../openapi/specsStore";
 import { type Tab, isDirty } from "./model";
-import { OpenTabsList } from "./OpenTabsList";
+import { openTabRows } from "./openTabRows";
+import { useOpenTabsList } from "./openTabsListStore";
 import { useTabs } from "./tabsStore";
 
 const MIDDLE_BUTTON = 1;
@@ -74,7 +75,8 @@ export function TabStrip() {
   const tabs = useTabs((s) => s.tabs);
   const activeId = useTabs((s) => s.activeId);
   const [closing, setClosing] = useState<string | null>(null);
-  const [listing, setListing] = useState(false);
+  const listing = useOpenTabsList((s) => s.open);
+  const setListing = useOpenTabsList((s) => s.setOpen);
   const { close, newScratch } = useTabs.getState();
   const askClose = (id: string) => {
     const tab = tabs.find((t) => t.id === id);
@@ -83,7 +85,7 @@ export function TabStrip() {
   };
   const dismissList = useCallback(() => {
     setListing(false);
-  }, []);
+  }, [setListing]);
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     // A mouse wheel scrolls vertically; across is the only way this strip goes.
     if (e.deltaX === 0) e.currentTarget.scrollLeft += e.deltaY;
@@ -123,9 +125,9 @@ export function TabStrip() {
           {tabs.length} ▾
         </button>
       )}
-      {listing && (
+      {listing && tabs.length > 0 && (
         <OpenTabsList
-          tabs={tabs}
+          rows={openTabRows(tabs)}
           activeId={activeId}
           onPick={(id) => {
             setListing(false);

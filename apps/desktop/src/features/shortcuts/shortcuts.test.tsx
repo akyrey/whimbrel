@@ -8,6 +8,7 @@ import { installMockBackend } from "../../test/mockBackend";
 import { useCollections } from "../collections/collectionsStore";
 import { useLayout } from "../layout/layoutStore";
 import { setBodyKind, setBodyText } from "../request/editing";
+import { useOpenTabsList } from "../tabs/openTabsListStore";
 import { useTabs } from "../tabs/tabsStore";
 
 beforeEach(() => {
@@ -15,6 +16,7 @@ beforeEach(() => {
   localStorage.clear();
   installMockBackend();
   useTabs.setState({ tabs: [], activeId: null });
+  useOpenTabsList.setState({ open: false });
   useCollections.setState({ views: {} });
 });
 
@@ -112,4 +114,19 @@ it("offers the new shortcuts as palette commands, with their keys", async () => 
   ]) {
     expect(within(palette).getByText(label)).toBeInTheDocument();
   }
+});
+
+it("opens the list of open tabs with Mod-E and from the palette", async () => {
+  await start();
+  press({ key: "t", ctrlKey: true });
+
+  press({ key: "e", ctrlKey: true });
+  const list = screen.getByRole("dialog", { name: "Open tabs" });
+  expect(within(list).getByRole("searchbox", { name: "Find a tab" })).toHaveFocus();
+  press({ key: "e", ctrlKey: true });
+  expect(screen.queryByRole("dialog", { name: "Open tabs" })).toBeNull();
+
+  press({ key: "k", ctrlKey: true });
+  await userEvent.keyboard("Find an open tab{Enter}");
+  expect(screen.getByRole("dialog", { name: "Open tabs" })).toBeInTheDocument();
 });

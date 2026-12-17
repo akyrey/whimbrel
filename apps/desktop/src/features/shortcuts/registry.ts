@@ -11,6 +11,7 @@ export type ShortcutId =
   | "next-tab"
   | "previous-tab"
   | "duplicate"
+  | "open-tabs"
   | "save"
   | "send"
   | "cancel"
@@ -39,6 +40,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ["Ctrl-Shift-Tab", "Mod-Alt-ArrowLeft"],
   },
   { id: "duplicate", group: "Tabs", description: "Duplicate the request", keys: ["Mod-Shift-d"] },
+  { id: "open-tabs", group: "Tabs", description: "Find an open tab", keys: ["Mod-e"] },
   { id: "save", group: "Request", description: "Save the request", keys: ["Mod-s"] },
   { id: "send", group: "Request", description: "Send the request", keys: ["Mod-Enter"] },
   { id: "cancel", group: "Request", description: "Cancel the request", keys: ["Mod-."] },

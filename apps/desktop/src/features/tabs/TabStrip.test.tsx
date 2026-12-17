@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { TabStrip } from "./TabStrip";
 import { looseTab } from "./model";
 import { NEW_REQUEST } from "./model";
+import { useOpenTabsList } from "./openTabsListStore";
 import { useTabs } from "./tabsStore";
 
 const request = (name: string, method = "GET") => ({
@@ -28,6 +29,7 @@ const middleClick = (element: Element) => {
 
 beforeEach(() => {
   useTabs.setState({ tabs: [], activeId: null });
+  useOpenTabsList.setState({ open: false });
 });
 
 afterEach(() => {
@@ -79,5 +81,39 @@ describe("tab strip", () => {
     await userEvent.click(within(list).getByRole("button", { name: "Close Users" }));
 
     expect(useTabs.getState().tabs.map((t) => t.id)).toEqual(["Orders"]);
+  });
+
+  it("finds a tab by its URL or file and marks unsaved ones in the list", async () => {
+    openTabs("Users", "Orders");
+    useTabs.getState().edit("Users", (d) => ({ ...d, name: "Users 2" }));
+    render(<TabStrip />);
+
+    await userEvent.click(screen.getByRole("button", { name: "All open tabs (2)" }));
+    const list = screen.getByRole("dialog", { name: "Open tabs" });
+    const users = within(list).getByRole("option", { name: /Users 2/ });
+    expect(within(users).getByLabelText("unsaved")).toBeInTheDocument();
+    expect(within(users).getByText("GET")).toBeInTheDocument();
+    expect(within(users).getByText("Users.req.toml")).toBeInTheDocument();
+
+    const search = within(list).getByRole("searchbox", { name: "Find a tab" });
+    await userEvent.type(search, "api.test/orders");
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual([expect.stringContaining("Orders")]);
+    await userEvent.clear(search);
+    await userEvent.type(search, "users.req");
+    expect(within(list).getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("closes the list with Escape", async () => {
+    openTabs("Users", "Orders");
+    render(<TabStrip />);
+
+    await userEvent.click(screen.getByRole("button", { name: "All open tabs (2)" }));
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Open tabs" })).toBeNull();
   });
 });
