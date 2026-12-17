@@ -4,6 +4,17 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- Vim keys in the body editor, off by default: Settings → Editor keys. A mode line shows the mode, `:w` saves, and ⌘ shortcuts keep working
+- ⌘E and the palette command "Find an open tab" open the list of open tabs
+- The JSON table finds text with ⌘F, shows a row as a list of names and values, and hides, moves and freezes columns from its menus
+
+### Changed
+
+- The list of open tabs is the one shared with Dunlin (Roost v0.2.0); search also matches a tab's URL
+- Settings that cannot be read back fall back one by one to their defaults instead of being taken as they are
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

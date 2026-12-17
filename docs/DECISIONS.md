@@ -493,3 +493,30 @@ Duplicating an environment copies its variables, secret names and the user's ove
 values stay with the original and are set again.
 **Consequences.** A copied secret is on the system clipboard, where other apps can read it:
 that is what the user asked for. The MCP server has no copy command.
+
+## D-H31 Roost v0.2.0: shared open tabs list, Vim keys, grid features as given (2026-12-17)
+
+**Context.** Roost v0.2.0 (Dunlin phase 11) moves Whimbrel's open tabs list into `@roost/ui`,
+adds Vim mode to `@roost/editor` and gives `@roost/grid` find, a transposed view, a column
+layout, a column picker and a selection summary. Dunlin tasks 11.12 and 11.29 are the Whimbrel
+side. Whimbrel uses neither `onSelectionChange` nor `toTsv`, so the grid's breaking changes need
+nothing here.
+**Decision.**
+- `features/tabs/OpenTabsList.tsx` is gone; the tab strip renders Roost's `OpenTabsList` with
+  rows from `openTabRows`: the method as marker, the file (or "Not saved") as detail, the URL
+  as a search keyword. Whimbrel had no shortcut for the list, so it gains ⌘E and the palette
+  command "Find an open tab", as in Dunlin; the open state is a small store all three share.
+- Setting `editorKeymap` (`"standard"` | `"vim"`, standard by default) with an "Editor keys"
+  select. Stored settings are now checked field by field when read; a value that is missing or
+  not understood takes its default. The body editor is the only `CodeEditor` (the others are
+  `ReadOnlyCode`, which has no keymap) and passes the setting on. `:w` saves like ⌘S. Escape
+  belongs to the editor, which costs nothing here: Whimbrel binds no window-level Escape, and
+  cancel is ⌘.
+- Grid: the JSON table takes what v0.2.0 gives without new props (⌘F find, "Show this row as a
+  list", hide, move and freeze from the header and cell menus). The column picker and the
+  selection summary need app state and a place in the response toolbar, so they wait.
+**Consequences.** On macOS Vim binds no ⌘ key, so every app shortcut works in every Vim mode.
+On Windows and Linux, where Mod is Ctrl, Vim's own Ctrl keys win while the editor has focus:
+Ctrl+E, Ctrl+P, Ctrl+W, Ctrl+D, Ctrl+U and the like do Vim's thing there, not the app's (other
+app shortcuts such as Ctrl+S and Ctrl+Enter still work). Fixing that is a Roost change (let
+apps reserve keys ahead of Vim).
