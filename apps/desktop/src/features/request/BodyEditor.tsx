@@ -2,7 +2,9 @@ import { Button, Skeleton } from "@roost/ui";
 import { Suspense, lazy } from "react";
 
 import type { Tab } from "../tabs/model";
+import { saveActive } from "../tabs/saveActive";
 import { useTabs } from "../tabs/tabsStore";
+import { useSettings } from "../settings/settingsStore";
 import { type BodyChoice, choiceOf, setBodyKind, setBodyText } from "./editing";
 import { beautifyBody } from "./bodyActions";
 import { FieldsEditor, FileBodyEditor } from "./FormEditor";
@@ -24,6 +26,7 @@ export function BodyEditor({ tab }: { tab: Tab }) {
   const { body } = tab.draft.request;
   const { edit } = useTabs.getState();
   const kind = choiceOf(body);
+  const keymap = useSettings((s) => s.editorKeymap);
   const change = (c: Parameters<typeof edit>[1]) => {
     edit(tab.id, c);
   };
@@ -67,6 +70,9 @@ export function BodyEditor({ tab }: { tab: Tab }) {
             language={body.kind}
             wrap
             invalid={false}
+            keymap={keymap}
+            // Vim's :w, the same as ⌘S.
+            onSave={() => void saveActive()}
             onChange={(text) => {
               edit(tab.id, setBodyText(text));
             }}

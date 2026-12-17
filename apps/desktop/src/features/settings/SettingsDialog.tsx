@@ -2,7 +2,12 @@ import { Button, Modal, type ThemeSetting } from "@roost/ui";
 
 import { useLayout } from "../layout/layoutStore";
 import { useUpdates } from "../updates/updateStore";
-import { FONT_SIZES, useSettings } from "./settingsStore";
+import { EDITOR_KEYMAPS, FONT_SIZES, useSettings } from "./settingsStore";
+
+const KEYMAP_LABELS: Record<(typeof EDITOR_KEYMAPS)[number], string> = {
+  standard: "Standard",
+  vim: "Vim",
+};
 
 const THEMES: [ThemeSetting, string][] = [
   ["system", "As the system"],
@@ -34,9 +39,9 @@ function UpdateSettings() {
   );
 }
 
-/** Theme, editor font size, where the response goes, the default timeout and updates (FR-9.1). */
+/** Theme, editor font size and keys, where the response goes, the default timeout and updates (FR-9.1). */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
-  const { theme, fontSize, timeoutMs, change } = useSettings();
+  const { theme, fontSize, editorKeymap, timeoutMs, change } = useSettings();
   const split = useLayout((s) => s.split);
   const { placeResponse } = useLayout.getState();
   return (
@@ -72,6 +77,24 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             {FONT_SIZES.map((size) => (
               <option key={size} value={size}>
                 {size} px
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-4">
+          Editor keys
+          <select
+            aria-label="Editor keys"
+            className="input"
+            value={editorKeymap}
+            onChange={(e) => {
+              const picked = EDITOR_KEYMAPS.find((k) => k === e.target.value);
+              if (picked) change({ editorKeymap: picked });
+            }}
+          >
+            {EDITOR_KEYMAPS.map((keymap) => (
+              <option key={keymap} value={keymap}>
+                {KEYMAP_LABELS[keymap]}
               </option>
             ))}
           </select>

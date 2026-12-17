@@ -13,7 +13,7 @@ import {
 } from "@roost/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { onCollectionChanged, toAppError } from "./ipc";
+import { onCollectionChanged } from "./ipc";
 import { CollectionTree, TREE_FILTER_ID } from "./features/collections/CollectionTree";
 import { useCollections } from "./features/collections/collectionsStore";
 import { RequestBar, URL_INPUT_ID } from "./features/request/RequestBar";
@@ -56,7 +56,7 @@ import { ConflictBar } from "./features/tabs/ConflictBar";
 import { type Tab, neighbourId } from "./features/tabs/model";
 import { TabStrip } from "./features/tabs/TabStrip";
 import { SecretSaveDialog } from "./features/tabs/SecretSaveDialog";
-import { saveTab } from "./features/tabs/saveTab";
+import { saveActive } from "./features/tabs/saveActive";
 import { useOpenTabsList } from "./features/tabs/openTabsListStore";
 import { useActiveTab, useTabs } from "./features/tabs/tabsStore";
 
@@ -93,34 +93,6 @@ function focusTreeFilter(): void {
 function toggleResponse(): void {
   const layout = useLayout.getState();
   layout.placeResponse(layout.split === "beside" ? "below" : "beside");
-}
-
-/** Saves the active tab; a scratch tab goes to the top of the first open collection. */
-async function saveActive(): Promise<void> {
-  const id = activeId();
-  if (!id) return;
-  const tab = useTabs.getState().tabs.find((t) => t.id === id);
-  const firstRoot = Object.keys(useCollections.getState().views)[0];
-  if (tab?.file === null && firstRoot === undefined) {
-    toast.info("Open or create a collection to save this request in.");
-    return;
-  }
-  try {
-    const saved = await saveTab(
-      id,
-      firstRoot === undefined ? undefined : { root: firstRoot, path: "" },
-    );
-    if (!saved) return;
-    const root = useTabs.getState().tabs.find((t) => t.id === activeId())?.file?.root;
-    if (root) await useCollections.getState().refresh(root);
-  } catch (caught) {
-    const error = toAppError(caught);
-    toast.error(
-      error.code === "conflict"
-        ? "The file changed on disk since it was opened; it is shown again in a moment."
-        : `Could not save: ${error.message}`,
-    );
-  }
 }
 
 function useShortcutActions(setOverlay: (overlay: Overlay) => void) {

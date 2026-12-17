@@ -41,7 +41,7 @@ async function command(text: string) {
   await userEvent.type(within(palette).getByRole("combobox"), `${text}{Enter}`);
 }
 
-it("settings change the theme, the editor font and the default timeout", async () => {
+it("settings change the theme, the editor font and keys, and the default timeout", async () => {
   render(<App />);
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
   const dialog = screen.getByRole("dialog", { name: "Settings" });
@@ -49,6 +49,10 @@ it("settings change the theme, the editor font and the default timeout", async (
   await userEvent.selectOptions(
     within(dialog).getByRole("combobox", { name: "Editor font size" }),
     "16",
+  );
+  await userEvent.selectOptions(
+    within(dialog).getByRole("combobox", { name: "Editor keys" }),
+    "vim",
   );
   await userEvent.type(
     within(dialog).getByRole("spinbutton", { name: "Default timeout in milliseconds" }),
@@ -63,9 +67,15 @@ it("settings change the theme, the editor font and the default timeout", async (
   expect(useLayout.getState().split).toBe("below");
   await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
 
-  expect(useSettings.getState()).toMatchObject({ theme: "light", fontSize: 16, timeoutMs: 5000 });
+  expect(useSettings.getState()).toMatchObject({
+    theme: "light",
+    fontSize: 16,
+    timeoutMs: 5000,
+    editorKeymap: "vim",
+  });
   expect(JSON.parse(localStorage.getItem("whimbrel.settings") ?? "{}")).toMatchObject({
     fontSize: 16,
+    editorKeymap: "vim",
   });
   useTabs.getState().newScratch();
   const tab = useTabs.getState().tabs[0];
