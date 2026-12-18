@@ -9,6 +9,11 @@ async function openPing(page: import("@playwright/test").Page) {
     .click();
 }
 
+async function chooseEnvironment(page: import("@playwright/test").Page, name: string) {
+  await page.getByRole("button", { name: /^Environment \(/ }).click();
+  await page.getByRole("listbox", { name: "Environments" }).getByRole("option", { name }).click();
+}
+
 test("an environment's variables resolve, and the preview says what is missing", async ({
   page,
 }) => {
@@ -21,7 +26,7 @@ test("an environment's variables resolve, and the preview says what is missing",
   );
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
-  await page.getByRole("combobox", { name: "Environment" }).selectOption({ label: "Local" });
+  await chooseEnvironment(page, "Local");
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByLabel("Request as sent")).toContainText("GET http://localhost/echo");
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -39,9 +44,7 @@ test("a secret is set once, masked, and sending to production asks first", async
   await page.getByRole("button", { name: "Add header" }).click();
   await page.getByRole("textbox", { name: "Header 1 name" }).fill("X-Api-Key");
   await page.getByRole("textbox", { name: "Header 1 value" }).fill("{{apiKey}}");
-  await page
-    .getByRole("combobox", { name: "Environment" })
-    .selectOption({ label: "Production 🔒" });
+  await chooseEnvironment(page, "Production");
 
   await page.getByRole("button", { name: "Edit environments" }).click();
   const editor = page.getByRole("dialog", { name: "Environments" });

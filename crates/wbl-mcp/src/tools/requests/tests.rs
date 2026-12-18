@@ -160,6 +160,7 @@ async fn literal_secret_values_are_refused_everywhere_they_could_be_written() {
         &Environment {
             name: "Dev".into(),
             protected: false,
+            color: None,
             variables: Default::default(),
             secrets: vec![SecretName {
                 name: "token".into(),

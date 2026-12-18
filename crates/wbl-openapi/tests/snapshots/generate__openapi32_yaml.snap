@@ -187,6 +187,7 @@ expression: generated
     {
       "name": "search.example.com",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "https://search.example.com/api",
         "deviceClientId": ""

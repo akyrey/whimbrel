@@ -76,6 +76,7 @@ async fn a_secret_capture_is_hidden_and_saved_when_the_environment_declares_it()
         &Environment {
             name: "Dev".into(),
             protected: false,
+            color: None,
             variables: Default::default(),
             secrets: vec![SecretName {
                 name: "token".into(),

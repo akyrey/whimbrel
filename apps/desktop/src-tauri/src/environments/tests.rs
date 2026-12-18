@@ -55,6 +55,7 @@ fn production() -> Environment {
     Environment {
         name: "Production".into(),
         protected: true,
+        color: None,
         variables: [("base".to_owned(), "http://placeholder".to_owned())].into(),
         secrets: vec![SecretName {
             name: "apiKey".into(),
@@ -134,6 +135,7 @@ fn environments_are_created_read_saved_and_deleted_with_their_secrets() {
             id: id.clone(),
             environment: Environment {
                 protected: false,
+                color: None,
                 ..production()
             },
             hash: view.read.hash.clone(),

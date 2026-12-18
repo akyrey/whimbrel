@@ -37,15 +37,12 @@ async function setUrl(url: string) {
   await userEvent.type(input, url.replaceAll("{", "{{"));
 }
 
+const picker = () => screen.findByRole("button", { name: /^Environment \(/ });
+
 async function pickEnvironment(name: string) {
-  const select = await screen.findByRole("combobox", { name: "Environment" });
-  await waitFor(() => {
-    expect(within(select).getByRole("option", { name: new RegExp(name) })).toBeInTheDocument();
-  });
-  await userEvent.selectOptions(
-    select,
-    within(select).getByRole("option", { name: new RegExp(name) }),
-  );
+  await userEvent.click(await picker());
+  const list = screen.getByRole("listbox", { name: "Environments" });
+  await userEvent.click(await within(list).findByRole("option", { name: new RegExp(name) }));
 }
 
 async function preview() {
@@ -99,21 +96,74 @@ describe("variables and environments", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the active environment beside the URL, protected ones in rose", async () => {
+  it("shows the active environment beside the URL, protected ones in red", async () => {
     await openPing();
     const chip = () => screen.getByRole("button", { name: /^Environment:/ });
     expect(chip()).toHaveTextContent("No environment");
 
     await pickEnvironment("Local");
     expect(chip()).toHaveTextContent("Local");
-    expect(chip()).not.toHaveClass("text-rose-300");
+    expect(chip()).not.toHaveAttribute("data-color");
 
     await pickEnvironment("Production");
-    expect(chip()).toHaveTextContent("🔒 Production");
-    expect(chip()).toHaveClass("text-rose-300");
+    expect(chip()).toHaveTextContent("Production");
+    expect(within(chip()).getByLabelText("Protected")).toBeInTheDocument();
+    expect(chip()).toHaveAttribute("data-color", "red");
 
     await userEvent.click(chip());
-    expect(screen.getByRole("combobox", { name: "Environment" })).toHaveFocus();
+    expect(screen.getByRole("listbox", { name: "Environments" })).toHaveFocus();
+  });
+
+  it("lists environments with colour and lock, and picks one with the keyboard", async () => {
+    await openPing();
+    const trigger = await picker();
+    expect(trigger).toHaveTextContent("No environment");
+
+    await userEvent.click(trigger);
+    const list = screen.getByRole("listbox", { name: "Environments" });
+    const production = await within(list).findByRole("option", { name: /Production/ });
+    expect(production).toHaveAttribute("data-color", "red");
+    expect(within(production).getByLabelText("Protected")).toBeInTheDocument();
+    expect(within(list).getByRole("option", { name: "No environment" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(trigger).toHaveTextContent("Local");
+    expect(trigger).toHaveFocus();
+
+    await userEvent.click(trigger);
+    await userEvent.keyboard("{ArrowDown}{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(trigger).toHaveTextContent("Local");
+  });
+
+  it("colours an environment in the editor, shown in the picker and beside the URL", async () => {
+    await openPing();
+    await userEvent.click(screen.getByRole("button", { name: "Edit environments" }));
+    const editor = screen.getByRole("dialog", { name: "Environments" });
+    await userEvent.click(within(editor).getByRole("button", { name: /Local/ }));
+    const colours = await within(editor).findByRole("radiogroup", { name: "Colour" });
+    expect(within(colours).getByRole("radio", { name: "None" })).toBeChecked();
+    await userEvent.click(within(colours).getByRole("radio", { name: "Green" }));
+    await userEvent.click(within(editor).getByRole("button", { name: "Save" }));
+    expect((await screen.findAllByText("Saved")).length).toBeGreaterThan(0);
+    expect(within(editor).getByRole("button", { name: /Local/ })).toHaveAttribute(
+      "data-color",
+      "green",
+    );
+    await userEvent.click(
+      within(editor).getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement,
+    );
+
+    await pickEnvironment("Local");
+    expect(screen.getByRole("button", { name: /^Environment:/ })).toHaveAttribute(
+      "data-color",
+      "green",
+    );
+    expect(await picker()).toHaveAttribute("data-color", "green");
   });
 
   it("stores a secret, masks it, asks before a protected send and before saving it", async () => {
@@ -217,7 +267,9 @@ describe("variables and environments", () => {
     await userEvent.click(within(editor).getByRole("button", { name: "Add secret" }));
     await userEvent.type(within(editor).getByRole("textbox", { name: "Secret 1 name" }), "token");
     await userEvent.click(within(editor).getByRole("button", { name: "Save" }));
-    expect(await within(editor).findByRole("button", { name: /Staging 🔒/ })).toBeInTheDocument();
+    expect(
+      await within(editor).findByRole("button", { name: /Staging.*Protected/ }),
+    ).toBeInTheDocument();
     expect(await within(editor).findByText("not set")).toBeInTheDocument();
 
     await userEvent.click(within(editor).getByRole("button", { name: "Delete" }));

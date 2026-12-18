@@ -122,6 +122,7 @@ impl Server {
             &Environment {
                 name: args.name,
                 protected: args.protected,
+                color: None,
                 variables: args.variables,
                 secrets: args.secrets.iter().map(|s| secret_name(s)).collect(),
             },

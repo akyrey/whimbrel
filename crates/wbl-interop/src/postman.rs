@@ -396,6 +396,7 @@ fn environment(doc: &Value) -> Environment {
     Environment {
         name: text(doc, "name"),
         protected: false,
+        color: None,
         variables,
         secrets,
     }
@@ -456,6 +457,7 @@ pub fn read(json: &str) -> Result<Imported, InteropError> {
         vec![Environment {
             name: "Imported".into(),
             protected: false,
+            color: None,
             variables: BTreeMap::new(),
             secrets: secrets
                 .into_iter()

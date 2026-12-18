@@ -59,6 +59,7 @@ import { SecretSaveDialog } from "./features/tabs/SecretSaveDialog";
 import { saveActive } from "./features/tabs/saveActive";
 import { useOpenTabsList } from "./features/tabs/openTabsListStore";
 import { useActiveTab, useTabs } from "./features/tabs/tabsStore";
+import { GearIcon } from "./features/shell/icons";
 
 type Overlay = "palette" | "shortcuts" | null;
 
@@ -257,7 +258,7 @@ function Sidebar() {
       <div
         role="tablist"
         aria-label="Sidebar"
-        className="flex gap-3 border-b border-zinc-800 px-2 pt-2 text-sm"
+        className="flex items-center gap-3 border-b border-zinc-800 px-2 py-1 text-sm"
       >
         {(["collections", "history"] as const).map((s) => (
           <button
@@ -277,12 +278,12 @@ function Sidebar() {
           type="button"
           aria-label="Settings"
           title="Settings"
-          className="ml-auto text-xs text-zinc-400 hover:text-zinc-100"
+          className="ml-auto rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
           onClick={() => {
             useDialogs.getState().show("settings");
           }}
         >
-          ⚙
+          <GearIcon />
         </button>
       </div>
       <PanelBoundary name={side === "collections" ? "Collections" : "History"}>

@@ -24,6 +24,7 @@ fn dev(f: &crate::test_support::Fixture, key: &str) -> String {
         &Environment {
             name: "Dev".into(),
             protected: false,
+            color: None,
             variables: [("host".to_owned(), "example.test".to_owned())].into(),
             secrets: vec![SecretName {
                 name: "key".into(),

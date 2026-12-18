@@ -12,7 +12,7 @@ mod fields;
 mod request_file;
 
 pub use auth_file::CollectionTls;
-pub use environment::{Environment, EnvironmentFile, SecretName};
+pub use environment::{Environment, EnvironmentColor, EnvironmentFile, SecretName};
 pub use error::FormatError;
 pub use request_file::{RequestFile, StoredRequest};
 

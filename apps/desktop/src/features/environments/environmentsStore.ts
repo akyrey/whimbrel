@@ -17,8 +17,11 @@ type EnvironmentsState = {
   /** Grows whenever an environment, its secrets or the collection variables change, so what
    * caches resolved variables knows to fetch them again. */
   revision: number;
+  /** The collection whose environment list is open, if any: one at a time. */
+  pickerOpen: string | null;
   load: (root: string) => Promise<void>;
   setActive: (root: string, id: string | null) => void;
+  setPickerOpen: (root: string | null) => void;
   /** Records a change to variables that `load` would not see (values, secrets). */
   changed: () => void;
 };
@@ -27,6 +30,7 @@ export const useEnvironments = create<EnvironmentsState>()((set, get) => ({
   entries: {},
   active: loadJson<Record<string, string | null>>(STORAGE_KEY, {}),
   revision: 0,
+  pickerOpen: null,
   load: async (root) => {
     const entries = await environmentList(root);
     const active = get().active[root] ?? null;
@@ -42,6 +46,9 @@ export const useEnvironments = create<EnvironmentsState>()((set, get) => ({
     set({ active });
     saveJson(STORAGE_KEY, active);
   },
+  setPickerOpen: (root) => {
+    set({ pickerOpen: root });
+  },
   changed: () => {
     set({ revision: get().revision + 1 });
   },
@@ -53,6 +60,3 @@ export function activeEnvironment(root: string | undefined): EnvironmentEntry | 
   const { entries, active } = useEnvironments.getState();
   return entries[root]?.find((e) => e.id === active[root]) ?? null;
 }
-
-/** The id of a collection's environment picker, so the request bar's chip can focus it. */
-export const environmentPickerId = (root: string): string => `environment-picker:${root}`;

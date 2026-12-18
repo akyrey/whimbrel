@@ -178,6 +178,7 @@ expression: generated
     {
       "name": "Production",
       "protected": false,
+      "color": null,
       "variables": {
         "basePath": "v2",
         "baseUrl": "https://{{region}}.api.example.com/{{basePath}}",
@@ -193,6 +194,7 @@ expression: generated
     {
       "name": "Local",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "http://localhost:8080/v2"
       },

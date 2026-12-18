@@ -184,6 +184,7 @@ expression: generated
     {
       "name": "petstore.swagger.io",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "https://petstore.swagger.io/v2"
       },
@@ -197,6 +198,7 @@ expression: generated
     {
       "name": "petstore.swagger.io 2",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "http://petstore.swagger.io/v2"
       },

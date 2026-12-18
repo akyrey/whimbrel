@@ -174,6 +174,7 @@ userId = "42"               # imported path parameters default here
 format = 1
 name = "production"
 protected = true
+color = "red"                # optional: red, amber, green, blue, purple or gray (D-H32)
 
 [variables]
 baseUrl = "https://api.example.com"

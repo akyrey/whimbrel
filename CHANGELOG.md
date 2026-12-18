@@ -4,6 +4,15 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- Give an environment a colour in the environments dialog. It shows in the environment list, on the chip beside the URL and as a band above the request; protected environments without a colour show in red
+
+### Changed
+
+- The environment picker in the sidebar is a list showing each environment's colour and lock, used with the mouse or the keyboard
+- The settings and environment buttons use a larger gear icon
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

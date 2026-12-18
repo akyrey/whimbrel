@@ -25,6 +25,7 @@ fn dev(f: &Fixture) -> String {
         &Environment {
             name: "Dev".into(),
             protected: false,
+            color: None,
             variables: Default::default(),
             secrets: ["key", "token"]
                 .map(|n| SecretName {

@@ -214,6 +214,7 @@ async fn a_secret_capture_is_masked_and_saved_when_the_environment_declares_it()
         &Environment {
             name: "dev".into(),
             protected: false,
+            color: None,
             variables: Default::default(),
             secrets: vec![SecretName {
                 name: "token".into(),

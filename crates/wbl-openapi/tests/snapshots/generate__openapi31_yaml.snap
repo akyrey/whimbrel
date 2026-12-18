@@ -90,6 +90,7 @@ expression: generated
     {
       "name": "events.example.com",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "https://events.example.com"
       },

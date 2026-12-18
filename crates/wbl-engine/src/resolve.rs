@@ -231,6 +231,7 @@ mod tests {
             &Environment {
                 name: "Dev".into(),
                 protected: false,
+                color: None,
                 variables: Default::default(),
                 secrets: vec![
                     SecretName {
@@ -269,6 +270,7 @@ mod tests {
             &Environment {
                 name: "Dev".into(),
                 protected: false,
+                color: None,
                 variables: Default::default(),
                 secrets: vec![SecretName {
                     name: "user".into(),

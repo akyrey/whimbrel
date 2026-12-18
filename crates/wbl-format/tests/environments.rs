@@ -6,12 +6,15 @@ use std::fs;
 use wbl_core::example::{Example, Param};
 use wbl_core::{Body, BodyKind, Header, Request};
 use wbl_format::collection::{self, environments};
-use wbl_format::{Environment, EnvironmentFile, RequestFile, SecretName, StoredRequest};
+use wbl_format::{
+    Environment, EnvironmentColor, EnvironmentFile, RequestFile, SecretName, StoredRequest,
+};
 
 fn env() -> Environment {
     Environment {
         name: "Production".into(),
         protected: true,
+        color: Some(EnvironmentColor::Red),
         variables: [("baseUrl".to_owned(), "https://api.example.com".to_owned())].into(),
         secrets: vec![SecretName {
             name: "apiKey".into(),
@@ -36,6 +39,7 @@ fn an_environment_file_round_trips_and_keeps_comments() {
     assert_eq!(file.updated(&env()).to_string(), commented);
     let unprotected = Environment {
         protected: false,
+        color: None,
         ..env()
     };
     let edited = file.updated(&unprotected).to_string();
@@ -43,6 +47,35 @@ fn an_environment_file_round_trips_and_keeps_comments() {
     assert_eq!(
         EnvironmentFile::parse(&edited).unwrap().read().unwrap(),
         unprotected
+    );
+}
+
+#[test]
+fn an_environment_keeps_its_colour_and_drops_it_when_cleared() {
+    let text = EnvironmentFile::new(&env()).to_string();
+    assert!(text.contains("color = \"red\""), "{text}");
+    let plain = Environment {
+        color: None,
+        ..env()
+    };
+    let cleared = EnvironmentFile::parse(&text)
+        .unwrap()
+        .updated(&plain)
+        .to_string();
+    assert!(!cleared.contains("color"), "{cleared}");
+    assert_eq!(
+        EnvironmentFile::parse(&cleared).unwrap().read().unwrap(),
+        plain
+    );
+}
+
+#[test]
+fn an_unknown_colour_is_refused() {
+    let text = "format = 1\nname = \"x\"\ncolor = \"chartreuse\"\n";
+    let error = EnvironmentFile::parse(text).unwrap().read().unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "`color` must be one of red, amber, green, blue, purple, gray"
     );
 }
 
@@ -135,6 +168,7 @@ fn environments_live_in_their_folder_with_local_overrides_beside() {
         &Environment {
             name: "Staging".into(),
             protected: false,
+            color: None,
             ..env()
         },
     )
@@ -157,6 +191,7 @@ fn environments_live_in_their_folder_with_local_overrides_beside() {
         vec!["broken", "production", "staging"]
     );
     assert!(listed[0].error.is_some());
+    assert_eq!(listed[1].color, Some(EnvironmentColor::Red));
     assert_eq!(read.environment, env());
     assert_eq!(
         read.local.get("baseUrl").map(String::as_str),
@@ -180,6 +215,7 @@ fn saving_an_environment_detects_changes_meanwhile_and_names_are_unique() {
     let read = environments::read(root, &id).unwrap();
     let edited = Environment {
         protected: false,
+        color: None,
         ..read.environment.clone()
     };
 

@@ -44,6 +44,7 @@ export function seedEnvironments(root: string): void {
           environment: {
             name: "Local",
             protected: false,
+            color: null,
             variables: { base: "http://localhost" },
             secrets: [],
           },
@@ -57,6 +58,7 @@ export function seedEnvironments(root: string): void {
           environment: {
             name: "Production",
             protected: true,
+            color: null,
             variables: { base: "https://api.example.com" },
             secrets: [{ name: "apiKey", description: "From the vault" }],
           },
@@ -83,6 +85,7 @@ function entries(root: string): EnvironmentEntry[] {
       id,
       name: s.environment.name,
       protected: s.environment.protected,
+      color: s.environment.color,
       error: null,
     }))
     .sort((a, b) => a.id.localeCompare(b.id));

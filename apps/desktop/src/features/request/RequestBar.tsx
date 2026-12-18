@@ -9,7 +9,7 @@ import { ShowInSpec } from "../openapi/ShowInSpec";
 import { PreviewDialog } from "../send/PreviewDialog";
 import { sendTab } from "../send/sendFlow";
 import { rootOf, useTabs } from "../tabs/tabsStore";
-import { EnvironmentChip } from "../environments/EnvironmentChip";
+import { EnvironmentChip, EnvironmentStripe } from "../environments/EnvironmentChip";
 import { useCollections } from "../collections/collectionsStore";
 import { setMethod, setUrl } from "./editing";
 import { VariableInput } from "../variables/VariableInput";
@@ -36,6 +36,7 @@ export function RequestBar({ tab }: { tab: Tab }) {
         sendTab(tab.id);
       }}
     >
+      <EnvironmentStripe root={rootOf(tab)} />
       <div className="flex flex-wrap items-center gap-2">
         <EnvironmentChip root={rootOf(tab)} />
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

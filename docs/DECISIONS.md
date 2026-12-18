@@ -520,3 +520,26 @@ On Windows and Linux, where Mod is Ctrl, Vim's own Ctrl keys win while the edito
 Ctrl+E, Ctrl+P, Ctrl+W, Ctrl+D, Ctrl+U and the like do Vim's thing there, not the app's (other
 app shortcuts such as Ctrl+S and Ctrl+Enter still work). Fixing that is a Roost change (let
 apps reserve keys ahead of Vim).
+
+## D-H32 Environments carry a colour; the picker is a list, not a select (2026-12-18)
+
+**Context.** A native `<select>` showed environments as plain text with a 🔒 suffix, so
+production looked like every other environment, and the only cue beside the URL was a rose
+chip for protected ones. People want to see at a glance that they are about to hit production
+or another environment that needs care.
+**Decision.**
+- An environment file may carry `color`, one of `red`, `amber`, `green`, `blue`, `purple`,
+  `gray` (`EnvironmentColor`); absent means none. Any other value makes the file unreadable,
+  like other invalid fields. The colour is team data, so it lives in the committed file, not in
+  `.local/`. The list (`EnvironmentEntry`) includes it.
+- The colour an environment shows is its own; without one, a protected environment shows red.
+- The sidebar picker is a button showing the active environment's swatch, name and lock, in a
+  tinted outline of its colour; it opens a listbox (arrows, Home/End, Enter, Escape). The chip
+  beside the URL uses the same colour and opens that list; a coloured environment also draws a
+  band across the top of the request. The editor offers the colours as radio swatches.
+- Only Tailwind scales the light theme mirrors are used (rose, amber, emerald, sky, violet,
+  zinc), at shade 500, which reads on both themes.
+- MCP tools do not set a colour; `create_environment` makes one without, and other edits keep it.
+**Consequences.** An older Whimbrel reads fields by name, so it skips `color`, and it edits the
+file in place, so saving there keeps the colour. Colour is a cue, not a guard: protection (FR-4.6) still decides
+whether sending asks first.

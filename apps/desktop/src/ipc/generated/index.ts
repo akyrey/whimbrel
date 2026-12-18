@@ -28,6 +28,7 @@ export type * from "./CurlImported";
 export type * from "./DeviceCode";
 export type * from "./Environment";
 export type * from "./EnvironmentArgs";
+export type * from "./EnvironmentColor";
 export type * from "./EnvironmentCreateArgs";
 export type * from "./EnvironmentEntry";
 export type * from "./EnvironmentSaveArgs";

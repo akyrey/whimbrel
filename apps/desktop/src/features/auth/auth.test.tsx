@@ -212,7 +212,12 @@ describe("auth", () => {
     await userEvent.click(within(panel).getByRole("button", { name: "Get token" }));
     await within(panel).findByRole("button", { name: "Manage tokens (1)" });
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Environment" }), "Local");
+    await userEvent.click(screen.getByRole("button", { name: /^Environment \(/ }));
+    await userEvent.click(
+      await within(screen.getByRole("listbox", { name: "Environments" })).findByRole("option", {
+        name: "Local",
+      }),
+    );
 
     expect(await within(panel).findByRole("button", { name: "Get token" })).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: /Manage tokens/ })).toBeNull();

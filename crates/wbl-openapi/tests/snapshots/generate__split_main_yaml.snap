@@ -48,6 +48,7 @@ expression: generated
     {
       "name": "Default",
       "protected": false,
+      "color": null,
       "variables": {
         "baseUrl": "http://localhost"
       },

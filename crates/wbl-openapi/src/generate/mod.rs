@@ -142,6 +142,7 @@ fn environment(server: &Server, name: String, needs: &Needs) -> Environment {
     Environment {
         name,
         protected: false,
+        color: None,
         variables,
         secrets: needs
             .secrets

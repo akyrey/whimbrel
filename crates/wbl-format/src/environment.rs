@@ -17,12 +17,50 @@ pub struct SecretName {
     pub description: String,
 }
 
+/// A colour that marks an environment wherever it shows (D-H32), so production stands out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum EnvironmentColor {
+    Red,
+    Amber,
+    Green,
+    Blue,
+    Purple,
+    Gray,
+}
+
+impl EnvironmentColor {
+    pub const ALL: [Self; 6] = [
+        Self::Red,
+        Self::Amber,
+        Self::Green,
+        Self::Blue,
+        Self::Purple,
+        Self::Gray,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Red => "red",
+            Self::Amber => "amber",
+            Self::Green => "green",
+            Self::Blue => "blue",
+            Self::Purple => "purple",
+            Self::Gray => "gray",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Environment {
     pub name: String,
     /// Sending with it asks first (FR-4.6).
     pub protected: bool,
+    /// Absent: no colour (protected environments still show as protected).
+    #[serde(default)]
+    pub color: Option<EnvironmentColor>,
     pub variables: BTreeMap<String, String>,
     pub secrets: Vec<SecretName>,
 }
@@ -60,6 +98,22 @@ fn read_secrets(root: &Table) -> Result<Vec<SecretName>, FormatError> {
             })
         })
         .collect()
+}
+
+fn read_color(root: &Table) -> Result<Option<EnvironmentColor>, FormatError> {
+    let Some(item) = root.get("color") else {
+        return Ok(None);
+    };
+    let expected = || {
+        let names: Vec<&str> = EnvironmentColor::ALL.iter().map(|c| c.as_str()).collect();
+        FormatError::invalid("color", &format!("one of {}", names.join(", ")))
+    };
+    let text = item.as_str().ok_or_else(expected)?;
+    EnvironmentColor::ALL
+        .into_iter()
+        .find(|c| c.as_str() == text)
+        .map(Some)
+        .ok_or_else(expected)
 }
 
 fn write_secrets(root: &mut Table, secrets: &[SecretName]) {
@@ -107,6 +161,7 @@ impl EnvironmentFile {
         Ok(Environment {
             name: string(root, "name", "name")?,
             protected: optional_bool(root, "protected", "protected", false)?,
+            color: read_color(root)?,
             variables: string_map(root, "variables")?,
             secrets: read_secrets(root)?,
         })
@@ -120,6 +175,12 @@ impl EnvironmentFile {
             set(root, "protected", true);
         } else {
             root.remove("protected");
+        }
+        match environment.color {
+            Some(color) => set(root, "color", color.as_str()),
+            None => {
+                root.remove("color");
+            }
         }
         set_string_map(root, "variables", &environment.variables);
         write_secrets(root, &environment.secrets);

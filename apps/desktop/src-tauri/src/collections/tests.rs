@@ -257,6 +257,7 @@ fn a_secret_value_is_written_only_when_the_user_confirms_it() {
         &wbl_format::Environment {
             name: "Dev".into(),
             protected: false,
+            color: None,
             variables: Default::default(),
             secrets: vec![wbl_format::SecretName {
                 name: "token".into(),

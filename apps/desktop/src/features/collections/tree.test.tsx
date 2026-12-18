@@ -74,7 +74,7 @@ it("collapses and expands a collection, remembers it, and opens it while filteri
 
   expect(header).toHaveAttribute("aria-expanded", "false");
   expect(within(tree).queryByRole("button", { name: /Ping/ })).toBeNull();
-  expect(within(tree).queryByRole("combobox", { name: "Environment" })).toBeNull();
+  expect(within(tree).queryByRole("button", { name: /^Environment \(/ })).toBeNull();
   await userEvent.type(screen.getByRole("searchbox", { name: "Filter requests" }), "ping");
   expect(within(tree).getByRole("button", { name: /Ping/ })).toBeInTheDocument();
   await userEvent.clear(screen.getByRole("searchbox", { name: "Filter requests" }));

@@ -24,14 +24,19 @@ afterEach(async () => {
   clearMocks();
 });
 
+async function chooseEnvironment(tree: HTMLElement, name: string) {
+  await userEvent.click(within(tree).getByRole("button", { name: /^Environment \(/ }));
+  const list = within(tree).getByRole("listbox", { name: "Environments" });
+  await userEvent.click(
+    await within(list).findByRole("option", { name: new RegExp(`^${name}`, "i") }),
+  );
+}
+
 it("{{ completes variables in scope and the used ones explain themselves", async () => {
   render(<App />);
   await userEvent.click(screen.getByRole("button", { name: "Open…" }));
   const tree = await screen.findByRole("region", { name: "Demo API" });
-  await userEvent.selectOptions(
-    within(tree).getByRole("combobox", { name: /environment/i }),
-    "local",
-  );
+  await chooseEnvironment(tree, "Local");
   await userEvent.click(within(tree).getByRole("button", { name: /Ping/ }));
   const url = await screen.findByRole("textbox", { name: "URL" });
 
@@ -79,10 +84,7 @@ it("hovering a variable in the URL or in the used row shows its value and source
   render(<App />);
   await userEvent.click(screen.getByRole("button", { name: "Open…" }));
   const tree = await screen.findByRole("region", { name: "Demo API" });
-  await userEvent.selectOptions(
-    within(tree).getByRole("combobox", { name: /environment/i }),
-    "local",
-  );
+  await chooseEnvironment(tree, "Local");
   await userEvent.click(within(tree).getByRole("button", { name: /Ping/ }));
   const url = await screen.findByRole("textbox", { name: "URL" });
   await userEvent.clear(url);
@@ -127,10 +129,7 @@ async function openWithUrl(environment: string, typed: string) {
   render(<App />);
   await userEvent.click(screen.getByRole("button", { name: "Open…" }));
   const tree = await screen.findByRole("region", { name: "Demo API" });
-  await userEvent.selectOptions(
-    within(tree).getByRole("combobox", { name: /environment/i }),
-    environment,
-  );
+  await chooseEnvironment(tree, environment);
   await userEvent.click(within(tree).getByRole("button", { name: /Ping/ }));
   const url = await screen.findByRole("textbox", { name: "URL" });
   await userEvent.clear(url);

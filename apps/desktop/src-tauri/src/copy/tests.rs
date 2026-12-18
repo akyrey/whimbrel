@@ -38,6 +38,7 @@ fn fixture() -> Fixture {
             environment: Environment {
                 name: "Prod".into(),
                 protected: false,
+                color: None,
                 variables: Default::default(),
                 secrets: vec![SecretName {
                     name: "apiKey".into(),

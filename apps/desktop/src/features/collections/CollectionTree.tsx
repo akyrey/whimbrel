@@ -5,12 +5,8 @@ import type { CollectionView, Node } from "../../ipc";
 import { AuthDialog } from "../auth/AuthDialog";
 import { TlsDialog } from "../auth/TlsDialog";
 import { HeadersDialog } from "../headers/HeadersDialog";
-import { useEnvironmentEditor } from "../environments/environmentEditorStore";
-import {
-  NO_ENVIRONMENTS,
-  environmentPickerId,
-  useEnvironments,
-} from "../environments/environmentsStore";
+import { EnvironmentPicker } from "../environments/EnvironmentPicker";
+import { useEnvironments } from "../environments/environmentsStore";
 import { fileTabId } from "../tabs/model";
 import { useTabs } from "../tabs/tabsStore";
 import {
@@ -271,45 +267,6 @@ function Nodes({ nodes, root, ui, depth }: { nodes: Node[]; root: string; ui: Ui
         />
       ))}
     </ul>
-  );
-}
-
-function EnvironmentPicker({ root }: { root: string }) {
-  const entries = useEnvironments((s) => s.entries[root] ?? NO_ENVIRONMENTS);
-  const active = useEnvironments((s) => s.active[root] ?? null);
-  return (
-    <div className="flex items-center gap-1 px-2 pb-1">
-      <select
-        id={environmentPickerId(root)}
-        aria-label="Environment"
-        className="input min-w-0 flex-1 py-0 text-xs"
-        value={active ?? ""}
-        onChange={(e) => {
-          useEnvironments.getState().setActive(root, e.target.value === "" ? null : e.target.value);
-        }}
-      >
-        <option value="">No environment</option>
-        {entries
-          .filter((entry) => entry.error === null)
-          .map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-              {entry.protected ? " 🔒" : ""}
-            </option>
-          ))}
-      </select>
-      <button
-        type="button"
-        aria-label="Edit environments"
-        title="Environments, secrets and variables"
-        className="px-1 text-xs text-zinc-400 hover:text-zinc-100"
-        onClick={() => {
-          useEnvironmentEditor.getState().open({ root });
-        }}
-      >
-        ⚙
-      </button>
-    </div>
   );
 }
 

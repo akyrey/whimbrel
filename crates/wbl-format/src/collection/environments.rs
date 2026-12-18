@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use super::paths::{hash, slug, unique, write_atomic};
 use crate::environment::{EnvironmentFile, read_local, write_local};
-use crate::{Environment, FormatError};
+use crate::{Environment, EnvironmentColor, FormatError};
 
 const DIR: &str = "environments";
 const LOCAL_DIR: &str = ".local";
@@ -22,6 +22,7 @@ pub struct EnvironmentEntry {
     /// `None` when the file cannot be read; `error` says why.
     pub name: Option<String>,
     pub protected: bool,
+    pub color: Option<EnvironmentColor>,
     pub error: Option<String>,
 }
 
@@ -71,12 +72,14 @@ pub fn list(root: &Path) -> Result<Vec<EnvironmentEntry>, FormatError> {
                 id: id.to_owned(),
                 name: Some(env.name),
                 protected: env.protected,
+                color: env.color,
                 error: None,
             },
             Err(e) => EnvironmentEntry {
                 id: id.to_owned(),
                 name: None,
                 protected: false,
+                color: None,
                 error: Some(e.to_string()),
             },
         });

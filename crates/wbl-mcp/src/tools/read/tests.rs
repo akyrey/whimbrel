@@ -98,6 +98,7 @@ async fn an_environment_shows_secret_names_never_values() {
         &Environment {
             name: "Dev".into(),
             protected: true,
+            color: None,
             variables: [("base".to_owned(), "http://localhost".to_owned())].into(),
             secrets: vec![
                 SecretName {

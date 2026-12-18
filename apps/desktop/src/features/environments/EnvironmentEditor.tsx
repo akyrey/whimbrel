@@ -2,6 +2,7 @@ import { Button, ConfirmDialog, Modal, toast } from "@roost/ui";
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  type EnvironmentColor,
   type EnvironmentView,
   type SecretName,
   collectionVariablesRead,
@@ -15,6 +16,9 @@ import {
   variablesSave,
 } from "../../ipc";
 import { NameDialog } from "../collections/NameDialog";
+import { ColorPicker } from "./ColorPicker";
+import { shownColor } from "./colors";
+import { EnvironmentLabel } from "./EnvironmentLabel";
 import { NO_ENVIRONMENTS, useEnvironments } from "./environmentsStore";
 import { KeyValueTable } from "./KeyValueTable";
 import { type Row, toMap, toRows } from "./rows";
@@ -26,6 +30,7 @@ type Selected = string | null;
 type Draft = {
   name: string;
   protected: boolean;
+  color: EnvironmentColor | null;
   variables: Row[];
   secrets: SecretName[];
   local: Row[];
@@ -34,6 +39,7 @@ type Draft = {
 const draftOf = (view: EnvironmentView): Draft => ({
   name: view.environment.name,
   protected: view.environment.protected,
+  color: view.environment.color,
   variables: toRows(view.environment.variables),
   secrets: view.environment.secrets,
   local: toRows(view.local),
@@ -117,6 +123,7 @@ function EnvironmentForm({
       const environment = {
         name: draft.name,
         protected: draft.protected,
+        color: draft.color,
         variables: toMap(draft.variables),
         secrets: draft.secrets.filter((s) => s.name.trim() !== ""),
       };
@@ -150,6 +157,12 @@ function EnvironmentForm({
         />
         Protected: ask before sending
       </label>
+      <ColorPicker
+        value={draft.color}
+        onChange={(color) => {
+          setDraft({ ...draft, color });
+        }}
+      />
       <KeyValueTable
         label="Variables"
         rows={draft.variables}
@@ -273,6 +286,7 @@ export function EnvironmentEditor({ root, initial, onClose }: EditorProps) {
       const id = await environmentCreate(root, {
         name,
         protected: false,
+        color: null,
         variables: {},
         secrets: [],
       });
@@ -296,13 +310,17 @@ export function EnvironmentEditor({ root, initial, onClose }: EditorProps) {
                 aria-current={selected === entry.id}
                 disabled={entry.error !== null}
                 title={entry.error ?? undefined}
-                className={`w-full truncate rounded px-2 py-1 text-left ${selected === entry.id ? "bg-zinc-800 text-zinc-100" : "text-zinc-300"} disabled:text-rose-400`}
+                data-color={shownColor(entry) ?? undefined}
+                className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left ${selected === entry.id ? "bg-zinc-800 text-zinc-100" : "text-zinc-300"} disabled:text-rose-400`}
                 onClick={() => {
                   setSelected(entry.id);
                 }}
               >
-                {entry.name ?? `⚠ ${entry.id}`}
-                {entry.protected && " 🔒"}
+                {entry.name === null ? (
+                  `⚠ ${entry.id}`
+                ) : (
+                  <EnvironmentLabel environment={{ ...entry, name: entry.name }} />
+                )}
               </button>
             </li>
           ))}
