@@ -22,6 +22,28 @@ export function moves(siblings: Node[], index: number, delta: -1 | 1): Placed[] 
     .map(({ path, order }) => ({ path, order }));
 }
 
+const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/** Folders, then requests, then files that cannot be read (which keep their places). */
+const rank = (node: Node): number => ({ folder: 0, request: 1, broken: 2 })[node.kind];
+
+function compareByName(a: Node, b: Node): number {
+  const ranked = rank(a) - rank(b);
+  if (ranked !== 0 || a.kind === "broken" || b.kind === "broken") return ranked;
+  return byName.compare(a.name, b.name);
+}
+
+/** The writes that sort `children` by name: folders first, then requests, each A to Z (case
+ * ignored, numbers in numeric order). Renumbered 10, 20, …; only changed orders are written,
+ * and never a file that cannot be read. */
+export function sortedByName(children: Node[]): Placed[] {
+  return [...children]
+    .sort(compareByName)
+    .map((node, i) => ({ node, order: (i + 1) * STEP }))
+    .filter(({ node, order }) => node.kind !== "broken" && node.order !== order)
+    .map(({ node, order }) => ({ path: node.path, order }));
+}
+
 export type DropPosition = "before" | "after" | "into";
 
 /** What a drop does: `move` the dragged node into `into` when its parent changes, then write

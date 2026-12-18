@@ -62,6 +62,23 @@ it("folders are renamed and requests move up and down", async () => {
   });
 });
 
+it("sorts a collection's folders by name, folders before requests", async () => {
+  render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: "Open…" }));
+  const tree = await screen.findByRole("region", { name: "Demo API" });
+  const topLevel = () =>
+    [...(within(tree).getAllByRole("list")[0] as HTMLElement).children].map((li) =>
+      (li.querySelector("button")?.textContent ?? "").replace(/^[▾▸]/, ""),
+    );
+  expect(topLevel()).toEqual(["Users", "Session", "GETPing"]);
+
+  await menu(tree, /^Demo API$/, "Sort by name");
+
+  await waitFor(() => {
+    expect(topLevel()).toEqual(["Session", "Users", "GETPing"]);
+  });
+});
+
 it("collapses and expands a collection, remembers it, and opens it while filtering", async () => {
   useEnvironments.setState({ entries: {} });
   const { unmount } = render(<App />);

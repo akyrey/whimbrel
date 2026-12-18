@@ -7,6 +7,7 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 ### Added
 
 - Give an environment a colour in the environments dialog. It shows in the environment list, on the chip beside the URL and as a band above the request; protected environments without a colour show in red
+- "Sort by name" in a collection's or folder's menu puts its folders (an imported spec's tags, say) and then its requests in A to Z order; only files whose place changes are rewritten
 
 ### Changed
 

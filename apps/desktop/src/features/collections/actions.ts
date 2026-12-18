@@ -19,7 +19,7 @@ import {
 import { NEW_REQUEST } from "../tabs/model";
 import { useTabs } from "../tabs/tabsStore";
 import { useCollections } from "./collectionsStore";
-import { type DropPosition, moves, planDrop } from "./order";
+import { type DropPosition, moves, planDrop, sortedByName } from "./order";
 
 async function attempt(what: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -104,6 +104,15 @@ export const renameFolder = (root: string, path: string, name: string) =>
 export const moveNode = (root: string, siblings: Node[], index: number, delta: -1 | 1) =>
   attempt("move it", async () => {
     for (const { path, order } of moves(siblings, index, delta)) {
+      await nodeOrder(root, path, order);
+    }
+    await refresh(root);
+  });
+
+/** Sorts the children of a folder or collection by name, folders first (writes only what moves). */
+export const sortByName = (root: string, children: Node[]) =>
+  attempt("sort it", async () => {
+    for (const { path, order } of sortedByName(children)) {
       await nodeOrder(root, path, order);
     }
     await refresh(root);

@@ -22,6 +22,7 @@ import {
   exportHttp,
   moveNode,
   renameFolder,
+  sortByName,
 } from "./actions";
 import { useCollapsed } from "./collapsedStore";
 import { methodClass } from "./methodClass";
@@ -57,7 +58,13 @@ async function openExample(root: string, path: string, exampleId: string) {
   await useTabs.getState().pickExample(fileTabId({ root, path }), exampleId);
 }
 
-function containerItems(ui: Ui, root: string, folder: string, name: string): ContextMenuItem[] {
+function containerItems(
+  ui: Ui,
+  root: string,
+  folder: string,
+  name: string,
+  children: Node[],
+): ContextMenuItem[] {
   return [
     {
       label: "Run…",
@@ -102,6 +109,7 @@ function containerItems(ui: Ui, root: string, folder: string, name: string): Con
         });
       },
     },
+    { label: "Sort by name", onSelect: () => void sortByName(root, children) },
   ];
 }
 
@@ -213,7 +221,7 @@ function NodeItem({ node, root, ui, depth, siblings, index }: ItemProps) {
     );
   }
   const items = [
-    ...containerItems(ui, root, node.path, node.name),
+    ...containerItems(ui, root, node.path, node.name, node.children),
     {
       label: "Rename",
       onSelect: () => {
@@ -273,7 +281,7 @@ function Nodes({ nodes, root, ui, depth }: { nodes: Node[]; root: string; ui: Ui
 function CollectionItem({ view, ui }: { view: CollectionView; ui: Ui }) {
   const shown = filterNodes(view.collection.children, ui.filter);
   const items = [
-    ...containerItems(ui, view.root, "", view.collection.name),
+    ...containerItems(ui, view.root, "", view.collection.name, view.collection.children),
     {
       label: "TLS…",
       onSelect: () => {

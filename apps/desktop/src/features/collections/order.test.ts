@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Node } from "../../ipc";
-import { dropPosition, moves, planDrop } from "./order";
+import { dropPosition, moves, planDrop, sortedByName } from "./order";
 
 const request = (path: string, order: number): Node => ({
   kind: "request",
@@ -124,5 +124,58 @@ describe("dropPosition", () => {
   it("falls back to after a request and into a folder without a usable size", () => {
     expect(dropPosition("request", Number.NaN, 0)).toBe("after");
     expect(dropPosition("folder", 3, 0)).toBe("into");
+  });
+});
+
+describe("sorting by name", () => {
+  const folder = (path: string, name: string, order: number): Node => ({
+    kind: "folder",
+    path,
+    name,
+    order,
+    children: [],
+  });
+  const named = (path: string, name: string, order: number): Node => ({
+    kind: "request",
+    path,
+    name,
+    order,
+    method: "GET",
+    examples: [],
+  });
+
+  it("puts folders first, each group A to Z ignoring case and with numbers in order; Pets keeps 30", () => {
+    const children: Node[] = [
+      named("ping", "Ping", 10),
+      folder("users", "users", 20),
+      folder("pets", "Pets", 30),
+      folder("v10", "Item 10", 40),
+      folder("v2", "Item 2", 50),
+      named("auth", "auth", 60),
+    ];
+    expect(sortedByName(children)).toEqual([
+      { path: "v2", order: 10 },
+      { path: "v10", order: 20 },
+      { path: "users", order: 40 },
+      { path: "auth", order: 50 },
+      { path: "ping", order: 60 },
+    ]);
+  });
+
+  it("writes only the orders that change, nothing when already sorted", () => {
+    const children: Node[] = [folder("b", "B", 10), folder("a", "A", 20), named("c", "C", 30)];
+    expect(sortedByName(children)).toEqual([
+      { path: "a", order: 10 },
+      { path: "b", order: 20 },
+    ]);
+    expect(sortedByName([folder("a", "A", 10), named("c", "C", 20)])).toEqual([]);
+  });
+
+  it("leaves files that cannot be read where they are, after the rest", () => {
+    const children: Node[] = [
+      { kind: "broken", path: "bad.req.toml", error: "x" },
+      named("a", "A", 10),
+    ];
+    expect(sortedByName(children)).toEqual([]);
   });
 });
