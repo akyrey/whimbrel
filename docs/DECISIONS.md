@@ -489,6 +489,7 @@ permission. Plain variable values, which the frontend already has, are copied wi
 `navigator.clipboard`. A variable's hover card stays open while the pointer moves onto it, and
 offers "Copy value" and a button that opens where the variable is edited (the environment
 editor on the active environment or the collection variables, or the request's Variables tab).
+The environment editor offers "Copy" beside each secret that has a value, through `secret_copy`.
 Duplicating an environment copies its variables, secret names and the user's overrides; secret
 values stay with the original and are set again.
 **Consequences.** A copied secret is on the system clipboard, where other apps can read it:

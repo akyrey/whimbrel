@@ -10,10 +10,12 @@ type Props = {
   /** Sends the value to the keychain; nothing reads it back. */
   onSet: (name: string, value: string) => Promise<void>;
   onClear: (name: string) => Promise<void>;
+  /** The backend copies the value to the clipboard; it never reaches the webview (D-H30). */
+  onCopy: (name: string) => Promise<void>;
 };
 
 /** Secret names (in the file) and whether the keychain holds each one's value. */
-export function SecretsEditor({ secrets, states, onChange, onSet, onClear }: Props) {
+export function SecretsEditor({ secrets, states, onChange, onSet, onClear, onCopy }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
   const isSet = (name: string) => states.find((s) => s.name === name)?.set ?? false;
   const saved = (name: string) => states.some((s) => s.name === name);
@@ -72,12 +74,20 @@ export function SecretsEditor({ secrets, states, onChange, onSet, onClear }: Pro
                 Set
               </Button>
               {isSet(secret.name) && (
-                <Button
-                  aria-label={`Clear ${secret.name}`}
-                  onClick={() => void onClear(secret.name)}
-                >
-                  Clear
-                </Button>
+                <>
+                  <Button
+                    aria-label={`Copy ${secret.name}`}
+                    onClick={() => void onCopy(secret.name)}
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    aria-label={`Clear ${secret.name}`}
+                    onClick={() => void onClear(secret.name)}
+                  >
+                    Clear
+                  </Button>
+                </>
               )}
             </>
           ) : (

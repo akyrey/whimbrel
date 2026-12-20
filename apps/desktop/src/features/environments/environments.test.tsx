@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 import { App } from "../../App";
 import { installMockBackend } from "../../test/mockBackend";
+import { backendCopied } from "../../test/mockClipboard";
 import { useCollections } from "../collections/collectionsStore";
 import { useTabs } from "../tabs/tabsStore";
 import { useEnvironments } from "./environmentsStore";
@@ -222,6 +223,24 @@ describe("variables and environments", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText("unsaved")).toBeNull();
     });
+  });
+
+  it("copies a secret's value through the backend, only once it is set", async () => {
+    await openPing();
+    await pickEnvironment("Production");
+    await userEvent.click(screen.getByRole("button", { name: "Edit environments" }));
+    const editor = screen.getByRole("dialog", { name: "Environments" });
+    await within(editor).findByLabelText("Value of apiKey");
+    expect(within(editor).queryByRole("button", { name: "Copy apiKey" })).toBeNull();
+
+    await userEvent.type(within(editor).getByLabelText("Value of apiKey"), "sk-live-9999");
+    await userEvent.click(within(editor).getByRole("button", { name: "Set" }));
+    await userEvent.click(await within(editor).findByRole("button", { name: "Copy apiKey" }));
+
+    await waitFor(() => {
+      expect(backendCopied()).toBe("sk-live-9999");
+    });
+    expect(await screen.findByText("Copied apiKey")).toBeInTheDocument();
   });
 
   it("duplicates an environment with its variables, but not its secret values", async () => {

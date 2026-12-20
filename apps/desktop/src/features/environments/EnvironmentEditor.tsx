@@ -11,6 +11,7 @@ import {
   environmentRead,
   environmentSave,
   secretClear,
+  secretCopy,
   secretSet,
   toAppError,
   variablesSave,
@@ -188,6 +189,12 @@ function EnvironmentForm({
             await secretClear(root, id, name);
             useEnvironments.getState().changed();
             await reload();
+          })
+        }
+        onCopy={(name) =>
+          attempt(`copy ${name}`, async () => {
+            await secretCopy(root, id, name);
+            toast.success(`Copied ${name}`);
           })
         }
       />
