@@ -4,6 +4,8 @@ All notable changes to Whimbrel. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-20
+
 ### Added
 
 - "Copy" beside a secret in the environments dialog puts its value from the keychain on the clipboard; the value never reaches the window
